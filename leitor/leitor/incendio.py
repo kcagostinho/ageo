@@ -621,7 +621,7 @@ def posicionar(plantas, dados, regras):
                     e = {"tipo": "extintor", "cod": "PQS ABC 6 kg", "xy": [round(p[0], 3), round(p[1], 3)], "h": round(hcorpo, 3),
                          "dim": [dc, hc, dc], "ang": _ang(f["n"]), "montagem": "parede", "ambiente": amb, "parede": f["parede"],
                          "dist_parede_m": f["d"], "abrigo": it["abrigo"], "rotulo": it["sub"],
-                         "nota": f"alça a {R['ext_alca_m']:.2f} m do piso; fundo a {hcorpo - hc / 2:.2f} m" + (" — em abrigo metálico" if it["abrigo"] else "")}
+                         "nota": f"alça a {_f(R['ext_alca_m'])} m do piso; fundo a {_f(hcorpo - hc / 2)} m" + (" — em abrigo metálico" if it["abrigo"] else "")}
                 else:
                     e = {"tipo": "extintor", "cod": "PQS ABC 6 kg", "xy": [round(v, 3) for v in it["xy"]], "h": round(0.20 + hc / 2, 3),
                          "dim": [dc, hc, dc], "ang": 0.0, "montagem": "suporte de piso", "ambiente": amb, "abrigo": it["abrigo"],
@@ -646,11 +646,11 @@ def posicionar(plantas, dados, regras):
                     p = (f["q"][0] + f["n"][0] * 0.04, f["q"][1] + f["n"][1] * 0.04)
                     pecas.append({"tipo": "luminaria", "cod": "70 lm", "xy": [round(p[0], 3), round(p[1], 3)], "h": round(hh, 3),
                                   "dim": [0.30, 0.07, 0.06], "ang": _ang(f["n"]), "montagem": "parede", "ambiente": amb,
-                                  "h_rotulo": it.get("h_rotulo"), "nota": f"parede, centro a {hh:.2f} m (rótulo h={hr:.2f} m)"})
+                                  "h_rotulo": it.get("h_rotulo"), "nota": f"parede, centro a {_f(hh)} m (rótulo h={_f(hr)} m)"})
                 else:
                     pecas.append({"tipo": "luminaria", "cod": "70 lm", "xy": [round(v, 3) for v in it["xy"]], "h": round(A.pd - 0.035, 3),
                                   "dim": [0.30, 0.06, 0.07], "ang": 0.0, "montagem": "teto", "ambiente": amb, "h_rotulo": it.get("h_rotulo"),
-                                  "nota": f"no meio do ambiente: no teto ({A.pd:.2f} m); rótulo h={hr:.2f} m"})
+                                  "nota": f"no meio do ambiente: no teto ({_f(A.pd)} m); rótulo h={_f(hr)} m"})
             # placas
             for it in pl["itens"]:
                 if it["tipo"] != "placa":
@@ -675,7 +675,7 @@ def posicionar(plantas, dados, regras):
                         p = (f["q"][0] + f["n"][0] * 0.01, f["q"][1] + f["n"][1] * 0.01)
                         hb = R["sin_equip_base_m"]
                         pecas.append({**base, "xy": [round(p[0], 3), round(p[1], 3)], "h": round(hb + lh / 2, 3), "dim": [lw, lh, 0.003],
-                                      "ang": _ang(f["n"]), "montagem": "parede", "nota": f"acima do extintor, base a {hb:.2f} m"})
+                                      "ang": _ang(f["n"]), "montagem": "parede", "nota": f"acima do extintor, base a {_f(hb)} m"})
                         continue
                 porta = None
                 if onde == "saida":                   # placa de saída: só em porta da rota (áreas comuns), nunca na do elevador
@@ -694,10 +694,10 @@ def posicionar(plantas, dados, regras):
                     p = (c.x + n[0] * (meia + 0.005), c.y + n[1] * (meia + 0.005))
                     if onde == "pcf":
                         hb = R["sin_porta_base_m"]
-                        txt = f"na folha da porta corta-fogo, base a {hb:.2f} m"
+                        txt = f"na folha da porta corta-fogo, base a {_f(hb)} m"
                     else:
                         hb = porta["alt"] + min(0.05, R["sin_verga_max_m"])
-                        txt = f"acima da porta ({porta['larg']:.2f} × {porta['alt']:.2f} m), base a {hb:.2f} m"
+                        txt = f"acima da porta ({_f(porta['larg'])} × {_f(porta['alt'])} m), base a {_f(hb)} m"
                     pecas.append({**base, "xy": [round(p[0], 3), round(p[1], 3)], "h": round(hb + lh / 2, 3), "dim": [lw, lh, 0.003],
                                   "ang": _ang(n), "montagem": "porta" if onde == "pcf" else "parede", "porta": porta["id"], "nota": txt})
                     continue
@@ -714,7 +714,7 @@ def posicionar(plantas, dados, regras):
                 if f:
                     p = (f["q"][0] + f["n"][0] * 0.01, f["q"][1] + f["n"][1] * 0.01)
                     pecas.append({**base, "xy": [round(p[0], 3), round(p[1], 3)], "h": round(hb + lh / 2, 3), "dim": [lw, lh, 0.003],
-                                  "ang": _ang(f["n"]), "montagem": "parede", "nota": (txt + "; " if txt else "") + f"base a {hb:.2f} m"})
+                                  "ang": _ang(f["n"]), "montagem": "parede", "nota": (txt + "; " if txt else "") + f"base a {_f(hb)} m"})
                 else:
                     avisos.append(f"{pav}: placa {cod} sem parede a menos de 2 m")
                     pecas.append({**base, "xy": [round(v, 3) for v in it["xy"]], "h": round(hb + lh / 2, 3), "dim": [lw, lh, 0.003],
