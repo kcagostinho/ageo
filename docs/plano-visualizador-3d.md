@@ -17,6 +17,7 @@ Status em 27/11/2026: **3D-1 a 3D-4 feitas.**
 - Clique numa parede mostra a contagem por peça e a elevação 2D.
 - Paginação no 3D (28/11/2026): argamassa atrás dos blocos (as juntas de 1 cm deixavam ver o interior, o graute e o fundo, e pareciam frestas) e corte/compensador em verde-azulado (o preto parecia buraco; vermelho confundiria com a cor de seleção).
 - Incêndio no 3D (28/11/2026): camada com extintores (e abrigos e sinalização de piso), luminárias de emergência, placas, rotas de fuga (setas no piso) e portas corta-fogo; ficha de cada peça com ambiente, altura e a regra da nota.
+- Vagas de garagem no 3D (28/11/2026): subcamada da Arquitetura com a área de cada vaga, faixas de demarcação amarelas no piso e rótulo "Vaga nn"; ficha com rótulo × desenho, área, corredor, pilar e vaga presa. Os rótulos agora atualizam a câmera antes de projetar (antes ficavam fora do lugar até o primeiro giro).
 - 3D-3: o prédio completo.
   - Esquadrias por tipo: vidro, caixilho, porta de madeira, portão e elevador, e gradil das varandas (corrimão a 1,10 m).
   - Lajes de cada pavimento.

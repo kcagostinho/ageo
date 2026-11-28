@@ -2,7 +2,7 @@
 
 Divergências encontradas pelo leitor entre o desenho, as cotas e os rótulos do projeto arquitetônico (PDF 01 a 05). É a base do futuro relatório de lacunas.
 
-Atualizado em 27/11/2026.
+Atualizado em 28/11/2026.
 
 ## 0. Alterações de projeto já aplicadas no modelo (incorporar no desenho)
 
@@ -62,13 +62,29 @@ No térreo, pilares de concreto e um trecho de parede mais grossa avançam cerca
 - **Pergunta:** os rótulos do térreo devem descontar os pilares (área útil real)?
 - No modelo vale o desenho.
 
-## 3. Garagens: parte coberta
+## 3. Garagens: parte coberta e vagas
 
 - O rótulo mede só a parte coberta da garagem, sob a projeção do pavimento tipo.
   - Térreo: rótulo 95,56 m², medido 94,51 m².
   - Subsolo: rótulo 96,06 m², medido 95,49 m².
 - A parte coberta foi medida pela linha de projeção da planta. A diferença (0,6% a 1,1%) pode estar no traçado dessa linha.
 - **Pergunta:** a linha de projeção da planta é a que define a área coberta?
+
+### Vagas (camada C-PRKG da prancha 01)
+
+- São 20 vagas, todas cobertas, para 20 apartamentos: 12 no térreo (01 a 12) e 8 no subsolo (13 a 20).
+- **Medida das vagas 17 a 20 (subsolo).**
+  - O rótulo diz 2,50 × 4,50 m.
+  - O desenho tem 2,30 × 4,50 m; as linhas da camada e as cotas conferem entre si.
+  - No modelo vale o desenho.
+  - **Pergunta:** qual é a largura certa?
+- **Pilares dentro das vagas.** Em 13 vagas o pilar entra 5 a 15 cm, num trecho de 0,05 a 0,42 m:
+  - 15 cm: vagas 02, 06, 10 e 15;
+  - 5 cm: vagas 01, 04, 05, 08, 09, 12, 13, 17 e 19.
+  - **Pergunta:** a largura útil da vaga considera o pilar?
+- **Vagas presas.** Para sair da vaga de trás, a da frente precisa estar livre. São 6 pares: 05 atrás da 01, 06 da 02, 07 da 03, 08 da 04, 19 da 17 e 20 da 18.
+  - **Pergunta:** cada par fica com o mesmo apartamento? A pergunta vale também para o incorporador.
+- **Corredor de manobra:** de 5,71 m a 14,43 m em frente às 14 vagas com acesso direto.
 
 ## 4. Escada enclausurada
 

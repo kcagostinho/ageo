@@ -50,6 +50,7 @@ from leitor import saida_eletrica as SELE      # noqa: E402
 from leitor import incendio as INC             # noqa: E402
 from leitor import orcamento_inc as OINC       # noqa: E402
 from leitor import saida_incendio as SINC      # noqa: E402
+from leitor import vagas as VG                 # noqa: E402
 from dataclasses import replace as dc_replace  # noqa: E402
 from shapely.geometry import Polygon as _Poly   # noqa: E402
 from leitor.escala import calibrar             # noqa: E402
@@ -283,6 +284,7 @@ def medir(pdf: Path, saida: Path, obra: str, familia: str = "39") -> dict:
              "escadas": escadas_out, "alteracoes": registro_alt,
              "premissas": {"pe_direito_m": pd, "fonte_pe_direito": fontes,
                            "altura_padrao_m": Q.PADRAO_ALTURA, "varanda": PREMISSA_VARANDA}}
+    dados["garagem"] = VG.ler_vagas(paginas, dados, log=print)      # vagas de garagem (camada C-PRKG + rótulos)
     dados["quantitativos"] = Q.calcular(dados, pd)
     # paginação estimada, famílias 29 e 39 (detalhe bloco a bloco do primeiro pavimento-tipo)
     v_tipo = next((v["id"] for v in vistas_out if "1º" in v["titulo"]), None)
@@ -559,9 +561,10 @@ def planilha(dados: dict, destino: Path):
     SHID.aba_orcamento(wb, dados, _cabecalho)
     SELE.abas(wb, dados, _cabecalho)
     SINC.abas(wb, dados, _cabecalho)
+    VG.abas(wb, dados, _cabecalho)
     CONF.aba(wb, CONF.checar(dados), _cabecalho)
     ordem_abas = ["Leia-me", "Conferência", "Resumo", "Orçamento (B4)", "Insumos (B3)", "Preços (B4)", "Custo por pavimento (B4)", "Resumo quantitativos", "Resumo paredes", "Paginação", "Quantitativos", "Paredes",
-                  "Paginação por parede", "Ambientes", "Esquadrias", "Instalações (B4)", "Água fria", "Esgoto", "Água fria por coluna",
+                  "Paginação por parede", "Ambientes", "Esquadrias", "Vagas", "Instalações (B4)", "Água fria", "Esgoto", "Água fria por coluna",
                   "Água fria trechos", "Esgoto trechos", "Água fria leitura", "Esgoto leitura", "Elétrica", "Elétrica (orçamento)",
                   "Elétrica - quadros", "Elétrica - pontos", "Elétrica - eletrodutos", "Incêndio", "Incêndio (orçamento)",
                   "Incêndio - peças", "Premissas", "Calibração"]
@@ -775,7 +778,10 @@ def main():
             mm = orc["mes"]                           # "10/2026" -> "2026-10"
             el = dados.get("eletrica")
             inc = dados.get("incendio")
-            sin = SIN.carregar(f"{mm[3:]}-{mm[:2]}" if "/" in mm else mm, PASTA_PRECOS) if (af or es or el or inc) else None
+            gar = dados.get("garagem")
+            sin = SIN.carregar(f"{mm[3:]}-{mm[:2]}" if "/" in mm else mm, PASTA_PRECOS) if (af or es or el or inc or gar) else None
+            if gar:
+                gar["orcamento"] = VG.orcamento(gar, sin, {"desonerado": orc["premissas"]["desonerado"]})
             if inc:
                 inc["orcamento"] = OINC.calcular(inc, sin, {"desonerado": orc["premissas"]["desonerado"]}, dados)
                 rs = f"{inc['orcamento']['total']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")

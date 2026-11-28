@@ -245,6 +245,17 @@ D.andares.forEach((A,ia)=>{
     M.compose(b.clone().sub(u.clone().multiplyScalar(ponta/2)).add(new THREE.Vector3(0,0.006,0)),q,new THREE.Vector3(ponta,1,lw*2.4));pt.setMatrixAt(i,M)});
    [seg,pt].forEach(me=>{me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"rota",A,sys:"rotas"};me.visible=false;g.add(me);incM.push(me)})}
  }
+ // vagas de garagem: área de cada vaga (translúcida, clicável) e a demarcação pintada no piso
+ const vagM=[];
+ if(A.vagas){const M=new THREE.Matrix4(),q0=new THREE.Quaternion();
+  if(A.vagas.r.length){const me=new THREE.InstancedMesh(CUBO,mat({color:0x6E93BD,transparent:true,opacity:0.28,depthWrite:false}),A.vagas.r.length);
+   A.vagas.r.forEach(([n,x0,z0,x1,z1],i)=>{M.compose(new THREE.Vector3((x0+x1)/2,0.008,(z0+z1)/2),q0,new THREE.Vector3(x1-x0-0.02,0.004,z1-z0-0.02));me.setMatrixAt(i,M)});
+   me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"vaga",arr:A.vagas.r,A,sys:"vagas"};g.add(me);vagM.push(me);pick.push(me)}
+  if(A.vagas.l.length){const me=new THREE.InstancedMesh(CUBO,mat({color:0xF2C200}),A.vagas.l.length);
+   A.vagas.l.forEach(([x0,z0,x1,z1],i)=>{const L=Math.hypot(x1-x0,z1-z0),hor=Math.abs(x1-x0)>=Math.abs(z1-z0);
+    M.compose(new THREE.Vector3((x0+x1)/2,0.012,(z0+z1)/2),q0,hor?new THREE.Vector3(L+0.10,0.006,0.10):new THREE.Vector3(0.10,0.006,L+0.10));me.setMatrixAt(i,M)});
+   me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"vagal",sys:"vagas"};g.add(me);vagM.push(me)}
+ }
  // cobertura: telhados (fibrocimento i=10%), calhas, laje e reservatórios da caixa d'água
  if(A.cob){
   const listras=()=>{const cv=document.createElement("canvas");cv.width=64;cv.height=8;const c=cv.getContext("2d");c.fillStyle="#D3D0C8";c.fillRect(0,0,64,8);
@@ -262,6 +273,6 @@ D.andares.forEach((A,ia)=>{
    corp.position.set(x,A.cob.z_laje_res+A.cob.h_res/2,z);corp.userData.cobv=true;g.add(corp);
    const tampa=new THREE.Mesh(new THREE.SphereGeometry(r*0.94,28,8,0,Math.PI*2,0,Math.PI/2),mat({color:0x2F6DB5}));tampa.scale.y=0.22;tampa.position.set(x,A.cob.z_laje_res+A.cob.h_res,z);tampa.userData.cobv=true;g.add(tampa)});
  }
- andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,incM,rotulos:null});
+ andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,incM,vagM,rotulos:null});
 });
 

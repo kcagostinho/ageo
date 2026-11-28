@@ -183,6 +183,19 @@ Saídas em `--saida`:
     - **Conferência:** legenda × plantas item a item; distância percorrida até um extintor e até uma placa (grade de 10 cm sobre as áreas comuns); luminárias por ambiente e espaçamento; sinalização de cada extintor, da porta corta-fogo, do elevador e da escada; escada, áreas e altura × arquitetura; tomadas das luminárias × projeto elétrico; enquadramento.
     - **Preço:** peças das plantas; corrimãos e guarda-corpo da escada medidos no modelo. Abas "Incêndio", "Incêndio - peças" e "Incêndio (orçamento)".
 
+25. **Vagas de garagem** (`vagas.py`, lidas junto com a arquitetura). As vagas estão no subsolo e no térreo da prancha 01.
+    - **Leitura:** a grade da camada `C-PRKG` (linhas das vagas e marcas de 0,20 m e 0,80 m) dá os cantos; o rótulo "VAGA nn" e a medida "2,30X5,00" escolhem a célula. Fica o par de linhas cuja distância mais se aproxima da medida do rótulo; sem grade, um retângulo do tamanho do rótulo centrado nele.
+    - **Análise no modelo:**
+      - área de cada vaga e se fica sob a área coberta da garagem;
+      - pilar ou parede dentro da vaga, pela profundidade (encostar até 3 cm não conta);
+      - cada lado classificado como divisa com outra vaga, parede ou livre;
+      - frente e corredor de manobra (raio até o primeiro obstáculo);
+      - vagas presas (em fila atrás de outra).
+    - **Demarcação:** pinta as divisas entre vagas e a linha entre vagas em fila. A frente para o corredor e as divisas com parede não são pintadas.
+    - **Modelo e página:** subcamada "Vagas de garagem" na Arquitetura, com a área de cada vaga, as faixas amarelas no piso e o rótulo "Vaga nn". A ficha mostra rótulo × desenho, área, corredor, pilar e se a vaga está presa.
+    - **Conferência:** grupo "Garagem".
+    - **Preço:** SINAPI 102500 (faixa de 10 cm, tinta acrílica). Aba "Vagas".
+
 ## Limitações conhecidas
 
 - Depende de PDF vetorial com camadas no padrão do CAD (nomes AIA: `A-WALL`, `A-DOOR`…). PDF escaneado não funciona.

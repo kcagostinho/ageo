@@ -139,6 +139,18 @@ function selecionar(hit){
   <tr><td class="k">Patamar</td><td>${esc(pt)}</td></tr><tr><td class="k">Blondel (2e + p)</td><td>${nf(bl,1)} cm</td></tr>
   ${an.espelho_m?`<tr><td class="k">Anotado na planta</td><td>e = ${nf(an.espelho_m*100,0)} cm${an.piso_m?` · p = ${nf(an.piso_m*100,0)} cm`:""}${an.largura_m?` · L = ${nf(an.largura_m)} m`:""}</td></tr>`:""}</table>
   <div class="mut" style="margin-top:6px">Espelho calculado pelo desnível dos cortes ÷ nº de espelhos.${an.espelho_m&&Math.abs(an.espelho_m*E.N-E.dz)>0.03?` A planta anota ${nf(an.espelho_m*100,0)} cm (${E.N} × ${nf(an.espelho_m*100,0)} = ${nf(an.espelho_m*E.N)} m), diferente do corte: conferir com o arquiteto.`:""}${bl<63||bl>64?" NBR 9077 pede 63 a 64 cm na fórmula de Blondel e espelho de 16 a 18 cm: conferir.":""}</div>`;
+ }else if(u.tipo==="vaga"){const M=new THREE.Matrix4();o.getMatrixAt(hit.instanceId,M);
+  const hl=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:SEL,depthTest:false,transparent:true,opacity:0.6}));
+  const p=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Vector3();M.decompose(p,q,e);e.y*=2;
+  hl.position.copy(p);hl.quaternion.copy(q);hl.scale.copy(e);hl.renderOrder=20;o.parent.add(hl);S.sel={tipo:"hidsel",obj:o,hl};
+  const [num,pav,rot,med,area,cob,obs,cor,atras,presa]=D.vagas[u.arr[hit.instanceId][6]];
+  const dif=Math.abs(med[0]-+rot.split("X")[0].replace(",","."))>0.05||Math.abs(med[1]-+rot.split("X")[1].replace(",","."))>0.05;
+  h=`<h3>Garagem · ${esc(pav)}</h3><div class="big">Vaga ${esc(num)}</div><div class="mut">${cob?"coberta":"descoberta"}${presa?` · presa atrás da vaga ${esc(atras||"?")}`:""}</div><table>
+  <tr><td class="k">Rótulo</td><td>${esc(rot.replace("X"," × "))} m</td></tr>
+  <tr><td class="k">No desenho</td><td>${nf(med[0])} × ${nf(med[1])} m${dif?' <span class="mut">(diferente do rótulo)</span>':""}</td></tr>
+  <tr><td class="k">Área</td><td>${nf(area)} m²</td></tr>
+  ${cor!=null?`<tr><td class="k">Corredor em frente</td><td>${cor>=20?"aberto":nf(cor)+" m"}</td></tr>`:""}
+  ${obs.length?`<tr><td class="k">Pilar/parede</td><td>${obs.map(([t,e,c])=>`${t==="concreto"?"pilar":t} entra ${nf(e*100,0)} cm em ${nf(c)} m`).join("; ")}</td></tr>`:""}</table>`;
  }else if(u.tipo==="inc"){const M=new THREE.Matrix4();o.getMatrixAt(hit.instanceId,M);
   const hl=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:SEL,depthTest:false,transparent:true,opacity:0.9}));
   const p=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Vector3();M.decompose(p,q,e);e.multiplyScalar(1.15);

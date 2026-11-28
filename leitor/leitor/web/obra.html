@@ -94,6 +94,7 @@ select{font:inherit;font-size:12.5px;color:var(--tx);background:var(--surf);bord
 #c{display:block;width:100%;height:100%;touch-action:none;outline:none}
 #labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labs span{position:absolute;transform:translate(-50%,-50%);font-size:11px;line-height:15px;color:#2B2A27;background:rgba(255,255,255,.82);padding:0 5px;border-radius:2px;white-space:nowrap}
+#labs span.vg{background:rgba(242,194,0,.88);font-weight:600;font-size:10px}
 .camhud{position:absolute;left:16px;top:16px;display:flex;gap:6px}
 .floors{position:absolute;right:calc(var(--insp) + 16px);top:16px;display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);overflow:hidden}
 .floors button{padding:6px 12px;font-size:12px;text-align:left;border-bottom:1px solid var(--line);min-width:84px}
@@ -380,7 +381,8 @@ const TABS=[["geral","Início"],["m3d","3D"],["quant","Quantidades"],["orc","Or�
 const temAF=!!(D.hid&&D.hid.trechos.some(t=>t[8]!=="es")),temES=!!(D.hid&&D.hid.es),temPag=D.andares.some(A=>A.pag);
 // camadas: [chave, nome, cor, material] ; a chave liga/desliga S.filt
 const CAMADAS=[
- {k:"arq",n:"Arquitetura",c:"var(--m-arq)",subs:[["esq","Esquadrias","#8FA3B3","alumínio, vidro e madeira"],["amb","Pisos","#D9D2C3","ambientes"],["esc","Escada","#C9C4B8","concreto e guarda-corpo"],["cob","Telhado e caixa d'água","#B9B6AE","fibrocimento e reservatórios"]]},
+ {k:"arq",n:"Arquitetura",c:"var(--m-arq)",subs:[["esq","Esquadrias","#8FA3B3","alumínio, vidro e madeira"],["amb","Pisos","#D9D2C3","ambientes"],["esc","Escada","#C9C4B8","concreto e guarda-corpo"],["cob","Telhado e caixa d'água","#B9B6AE","fibrocimento e reservatórios"],
+  ...(D.vagas?[["vagas","Vagas de garagem","#F2C200","demarcação pintada no piso"]]:[])]},
  {k:"cinza",n:"Parte cinza",c:"var(--m-cinza)",subs:[["estrutural","Alvenaria estrutural","var(--m-est)","bloco de concreto 14"],["vedação","Alvenaria de vedação","var(--m-ved)","bloco de concreto 9"],
   ["a definir","Paredes a definir","#CCC6B9","térreo e subsolo"],["concreto","Pilares e concreto","var(--m-conc)","concreto armado"],["laje","Lajes","#BDB9AF","concreto armado"],["muro","Muros","#C6C0B5","divisa"],
   ["ext","Paredes de fachada",null,""],["int","Paredes internas",null,""]]},
@@ -391,7 +393,7 @@ const CAMADAS=[
  ...(D.ele?[]:[{k:"ele",n:"Elétrica",c:"var(--m-ele)",na:"sem projeto"}])];
 const CORES=[["mat","Material"],["amb","Uso dos ambientes"],...(temPag?[["blocos","Blocos (paginação)"]]:[]),...(D.orc?[["custo","Custo"]]:[])];
 const CAMS=[["iso","Iso"],["planta","Planta"],["cima","Cima"],["baixo","Baixo"],["esq","Esq."],["dir","Dir."]];
-const S={view:"m3d",andar:-1,cor:"mat",rot:false,filt:{esq:true,amb:true,esc:true,cob:true,"estrutural":true,"vedação":true,"a definir":true,concreto:true,laje:true,muro:false,ext:true,int:true,af:false,es:false,eletroduto:false,pontos:false,extintores:false,iluminacao:false,sinalizacao:false,rotas:false,pcf:false,cintas:false,graute:true},
+const S={view:"m3d",andar:-1,cor:"mat",rot:false,filt:{esq:true,amb:true,esc:true,cob:true,vagas:true,"estrutural":true,"vedação":true,"a definir":true,concreto:true,laje:true,muro:false,ext:true,int:true,af:false,es:false,eletroduto:false,pontos:false,extintores:false,iluminacao:false,sinalizacao:false,rotas:false,pcf:false,cintas:false,graute:true},
  explode:0,corte:false,alt:1.2,cortev:false,eixov:"x",posv:0.5,sel:null,metrica:"parede",modo:"paredes",labs:[]};
 const hidOn=()=>!!(D.hid&&(S.filt.af||S.filt.es)),eleOn=()=>!!(D.ele&&(S.filt.eletroduto||S.filt.pontos));
 const incOn=()=>!!(D.inc&&["extintores","iluminacao","sinalizacao","rotas","pcf"].some(k=>S.filt[k]));
@@ -493,6 +495,7 @@ function atualizar(){
    me.material.transparent=abaixo||fantasma;me.material.opacity=abaixo?0.12:(inst?0.07:(fantasma?0.18:1));me.material.depthWrite=!(abaixo||fantasma)});
   F.hidM.forEach(me=>{const sy=me.userData.sys;me.visible=!!S.filt[sy?"es":"af"];me.material.transparent=abaixo;me.material.opacity=abaixo?0.25:1});
   F.eleM.forEach(me=>{me.visible=!!S.filt[me.userData.sys];me.material.transparent=abaixo;me.material.opacity=abaixo?0.25:1});
+  F.vagM.forEach(me=>{me.visible=!!S.filt.vagas});
   F.incM.forEach(me=>{me.visible=!!S.filt[me.userData.sys];const op=me.material.userData.op??1;me.material.transparent=abaixo||op<1;me.material.opacity=abaixo?0.25*op:op});
   F.pecas.forEach(me=>{const u=me.userData;me.visible=blocos&&S.filt[u.tipoParede]!==false&&S.filt[u.fachada?"ext":"int"];
    const apagado=S.filt.cintas&&u.cat==="blo";me.material.transparent=abaixo||apagado;me.material.opacity=abaixo?0.12:(apagado?0.1:1);me.material.depthWrite=!(abaixo||apagado)});
@@ -534,9 +537,11 @@ function pintar(){const key=S.modo+"|"+S.metrica+"|"+S.andar;if(key===S._pint)re
 function rotulos(){const L=el("labs");L.innerHTML="";S.labs=[];
  if(!S.rot||S.andar<0||S.modo==="inst")return;const F=andares[S.andar];
  F.A.ambientes.forEach(a=>{if(a.tipo==="técnico"&&a.nome!=="Elevador")return;const sp=document.createElement("span");sp.textContent=a.nome;L.appendChild(sp);S.labs.push([sp,a,F])});
+ if(F.A.vagas&&S.filt.vagas)F.A.vagas.r.forEach(([n,x0,z0,x1,z1])=>{const sp=document.createElement("span");sp.textContent="Vaga "+n;sp.className="vg";L.appendChild(sp);
+  S.labs.push([sp,{nome:"Vaga "+n,rot:[(x0+x1)/2,(z0+z1)/2],area:0.5,y:0.05},F])});
  posRotulos()}
-function posRotulos(){if(!S.labs.length||S.view!=="m3d")return;const W=el("cv").clientWidth,H=el("cv").clientHeight,v=new THREE.Vector3(),ocup=[];
- S.labs.map(([sp,a,F])=>{v.set(a.rot[0],F.A.pd*0.35,a.rot[1]);F.g.localToWorld(v);v.project(camera);return [sp,v.x,v.y,v.z,a.area||0]})
+function posRotulos(){if(!S.labs.length||S.view!=="m3d")return;const W=el("cv").clientWidth,H=el("cv").clientHeight,v=new THREE.Vector3(),ocup=[];camera.updateMatrixWorld();
+ S.labs.map(([sp,a,F])=>{v.set(a.rot[0],a.y??F.A.pd*0.35,a.rot[1]);F.g.localToWorld(v);v.project(camera);return [sp,v.x,v.y,v.z,a.area||0]})
   .sort((p,q)=>q[4]-p[4]).forEach(([sp,x,y,z])=>{
    if(z>1||Math.abs(x)>1.05||Math.abs(y)>1.05){sp.style.display="none";return}
    sp.style.display="";const px=(x+1)/2*W,py=(1-y)/2*H;sp.style.left=px+"px";sp.style.top=py+"px";
