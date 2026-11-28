@@ -108,8 +108,31 @@ def ler(paginas, dados, log=print):
     return vagas
 
 
-def analisar(vagas, dados):
-    """Coberta, obstrução (pilar/parede dentro), lados pintados e corredor livre em frente de cada vaga (em m)."""
+def partes_cobertas(paginas, dados):
+    """{vista: [[x, y], ...]} parte da garagem sob a projeção do pavimento de cima (linha tracejada A-FLOR-OVHD),
+    em coordenadas do modelo. O polígono do ambiente "Área Coberta da Garagem" é a garagem inteira."""
+    from shapely.geometry import Polygon
+    from .ambientes import _parte_coberta
+    from .eletrica import conv_modelo
+    pags = {p.numero: p for p in paginas}
+    out = {}
+    for a in dados["ambientes"]:
+        if "Coberta" not in a["nome"] or not a.get("poligono"):
+            continue
+        v = next(x for x in dados["vistas"] if x["id"] == a["vista"])
+        pag = pags.get(v.get("pagina"))
+        cob = _parte_coberta(pag, Polygon(a["poligono"]).buffer(0)) if pag else None
+        if cob is None or cob.is_empty:
+            continue
+        g = max(getattr(cob, "geoms", [cob]), key=lambda x: x.area)
+        cv = conv_modelo(dados, a["vista"])
+        out[a["vista"]] = [[round(c, 3) for c in cv(q)] for q in list(g.exterior.coords)[:-1]]
+    return out
+
+
+def analisar(vagas, dados, cobertas=None):
+    """Coberta, obstrução (pilar/parede dentro), lados pintados e corredor livre em frente de cada vaga (em m).
+    cobertas: {vista: polígono da parte coberta no modelo}; sem ela, vale o polígono do ambiente da garagem."""
     from shapely.geometry import LineString, Point, Polygon, box
     from shapely.ops import unary_union
     from .eletrica import conv_modelo
@@ -127,14 +150,18 @@ def analisar(vagas, dados):
         muros = [LineString([cv(mu["eixo"][:2]), cv(mu["eixo"][2:])]).buffer(mu["espessura_m"] / 2, cap_style="flat")
                  for mu in dados.get("muros_inclinados", []) if mu["vista"] == vid]
         solidos = unary_union([g for _, g in paredes] + muros)
-        cob = unary_union([Polygon([cv(q) for q in a["poligono"]]).buffer(0) for a in dados["ambientes"]
-                           if a["vista"] == vid and a["poligono"] and "Coberta" in a["nome"]])
+        if cobertas and vid in cobertas:
+            cob = Polygon(cobertas[vid]).buffer(0)
+        else:
+            cob = unary_union([Polygon([cv(q) for q in a["poligono"]]).buffer(0) for a in dados["ambientes"]
+                               if a["vista"] == vid and a["poligono"] and "Coberta" in a["nome"]])
         pint = []
         for v in vs:
             r = R[v["numero"]]
             v["xy"] = [[round(c, 3) for c in cv(q)] for q in v["poligono"]]
             v["area_m2"] = round(r.area, 2)
-            v["coberta"] = bool(not cob.is_empty and r.intersection(cob).area > 0.5 * r.area)
+            v["fracao_coberta"] = round(r.intersection(cob).area / r.area, 2) if not cob.is_empty else 0.0
+            v["coberta"] = v["fracao_coberta"] > 0.5
             obst = []
             for p, g in paredes + [({"id": f"muro{i}", "tipo": "muro"}, g) for i, g in enumerate(muros)]:
                 it = r.intersection(g)
@@ -221,12 +248,13 @@ def ler_vagas(paginas, dados, log=print):
     vagas = ler(paginas, dados, log)
     if not vagas:
         return None
-    pint = analisar(vagas, dados)
+    cobertas = partes_cobertas(paginas, dados)
+    pint = analisar(vagas, dados, cobertas)
     tot = sum(math.dist(a, b) for ls in pint.values() for a, b in ls)
     por = Counter(v["pavimento"] for v in vagas)
     log(f"  vagas: {len(vagas)} ({', '.join(f'{p} {n}' for p, n in por.items())}); {sum(1 for v in vagas if v['coberta'])} cobertas; "
         f"{sum(1 for v in vagas if not v['pela_grade'])} sem grade; demarcação {tot:.1f} m")
-    return {"vagas": vagas, "pintura": pint, "pintura_m": round(tot, 2)}
+    return {"vagas": vagas, "pintura": pint, "pintura_m": round(tot, 2), "cobertas": cobertas}
 
 
 def conferir(gar, dados):
@@ -264,8 +292,11 @@ def conferir(gar, dados):
                 "nenhum" if not obs else "; ".join(f"vaga {v['numero']}: " + ", ".join(f"{nome(o)} entra {o['entra_m'] * 100:.0f} cm em {o['comprimento_m']:.2f} m".replace(".", ",")
                                                                                     for o in v["obstrucao"]) for v in obs)
                 + ("" if not obs else ". O pilar estreita a vaga nesse trecho: conferir com o arquiteto"), not obs))
-    cob = sum(1 for v in vs if v["coberta"])
-    out.append((G, "Vagas cobertas × descobertas", f"{cob} cobertas, {len(vs) - cob} descobertas (pela área coberta da garagem)", True))
+    cob = [v["numero"] for v in vs if v["coberta"]]
+    parc = [f"{v['numero']} ({v['fracao_coberta'] * 100:.0f}%)" for v in vs if 0.05 < v.get("fracao_coberta", 1) < 0.95]
+    out.append((G, "Vagas cobertas × descobertas (projeção do pavimento-tipo)",
+                f"{len(cob)} cobertas ({', '.join(cob) or '—'}), {len(vs) - len(cob)} descobertas"
+                + (f"; parcialmente cobertas: {', '.join(parc)}" if parc else ""), True))
     cor = [min(v["corredor_m"], 20) for v in vs if not v["presa"]]
     if cor:
         out.append((G, "Corredor de manobra em frente às vagas com acesso direto", f"{len(cor)} vagas; corredor livre de "
@@ -276,22 +307,37 @@ def conferir(gar, dados):
                     "; ".join(f"vaga {v['numero']} atrás da {v['atras_de'] or '?'}" for v in presas)
                     + f". São {len(presas)} de {len(vs)}: cada par em fila costuma ficar vinculado ao mesmo apartamento "
                     "(conferir a distribuição das vagas com o incorporador)", False))
+    if gar.get("piso"):
+        from . import piso_garagem as PG
+        out += PG.conferir(gar["piso"], dados)
     return out
 
 
 def orcamento(gar, sin, prem):
     k = 3 if prem.get("desonerado") else 2
+    linhas, falta, premissas = [], [], []
+    if gar.get("piso"):
+        from . import piso_garagem as PG
+        lp, fp = PG.orcamento_linhas(gar["piso"], sin, k)
+        linhas += lp
+        falta += fp
+        premissas.append(f"Piso intertravado: {PG.PREMISSAS['bloco']}; {PG.PREMISSAS['padrao']}; base de BGS 15 cm sobre subleito "
+                         "compactado. Fora: carga e transporte da brita, caimento e grelhas (não projetados).")
     c = sin["composicoes"].get(str(PINTURA))
-    if not c or not c[k]:
+    if c and c[k]:
+        q = gar["pintura_m"]
+        linhas.append({"grupo": "Demarcação das vagas", "item": "Pintura de demarcação das vagas (faixa de 10 cm)", "sinapi": PINTURA, "descr": c[0],
+                       "un": str(c[1]).lower(), "qtd": round(q, 2), "preco": round(c[k], 2), "custo": round(q * c[k], 2),
+                       "nota": "divisórias e linha entre vagas em fila; sem a frente para o corredor nem junto às paredes"})
+        premissas.append("Demarcação com tinta acrílica, faixa de 10 cm, aplicação manual (composição SINAPI 102500).")
+    if not linhas:
         return None
-    q = gar["pintura_m"]
-    linhas = [{"grupo": "Demarcação das vagas", "item": "Pintura de demarcação das vagas (faixa de 10 cm)", "sinapi": PINTURA, "descr": c[0],
-               "un": str(c[1]).lower(), "qtd": round(q, 2), "preco": round(c[k], 2), "custo": round(q * c[k], 2),
-               "nota": "divisórias e linha entre vagas em fila; sem a frente para o corredor nem junto às paredes"}]
     total = round(sum(L["custo"] for L in linhas), 2)
+    grupos = {}
+    for L in linhas:
+        grupos[L["grupo"]] = round(grupos.get(L["grupo"], 0) + L["custo"], 2)
     return {"mes": sin.get("mes"), "uf": sin.get("uf"), "desonerado": bool(prem.get("desonerado")), "linhas": linhas, "total": total,
-            "grupos": {"Demarcação das vagas": total}, "nao_achou": [],
-            "premissas": ["Demarcação com tinta acrílica, faixa de 10 cm, aplicação manual (composição SINAPI 102500)."]}
+            "grupos": grupos, "nao_achou": falta, "premissas": premissas}
 
 
 def abas(wb, dados, cabecalho):
@@ -303,11 +349,11 @@ def abas(wb, dados, cabecalho):
     nome = {"concreto": "pilar", "muro": "muro"}
     ws = wb.create_sheet("Vagas")
     cabecalho(ws, ["Vaga", "Pavimento", "Rótulo (m)", "Medida no desenho (m)", "Área (m²)", "Coberta", "Pilar/parede dentro da vaga",
-                   "Corredor em frente (m)", "Presa atrás da vaga", "Divisas"], [8, 18, 14, 22, 10, 10, 40, 20, 18, 30])
+                   "Corredor em frente (m)", "Presa atrás da vaga", "Divisas"], [8, 18, 14, 22, 10, 26, 40, 20, 18, 30])
     for v in gar["vagas"]:
         lados = Counter(v["lados"].values())
         ws.append([v["numero"], v["pavimento"], v["rotulo"].replace("X", " × "), f"{br(v['medida_m'][0])} × {br(v['medida_m'][1])}",
-                   v["area_m2"], "sim" if v["coberta"] else "não",
+                   v["area_m2"], ("sim" if v["coberta"] else "não") + (f" ({v['fracao_coberta'] * 100:.0f}% sob a projeção)" if 0.05 < v.get("fracao_coberta", 0) < 0.95 else ""),
                    ", ".join(f"{nome.get(o['tipo'], 'parede')} entra {o['entra_m'] * 100:.0f} cm em {br(o['comprimento_m'])} m" for o in v["obstrucao"]) or "—",
                    None if v["presa"] else min(v.get("corredor_m") or 0, 20) or None, v.get("atras_de") or "—",
                    " · ".join(f"{n} " + {"vaga": "com vaga", "livre": "livre" if n == 1 else "livres", "parede": "parede" if n == 1 else "paredes"}[t] for t, n in lados.items())])
@@ -316,15 +362,30 @@ def abas(wb, dados, cabecalho):
     o = gar.get("orcamento")
     if not o:
         return
-    r += 2
-    for c, t in enumerate(["Item", "SINAPI", "Descrição SINAPI", "Un", "Quantidade", "Preço unitário (R$)", "Custo (R$)"], 1):
-        ws.cell(row=r, column=c, value=t).font = Font(bold=True)
+    ws = wb.create_sheet("Garagem (orçamento)")
+    cabecalho(ws, ["Grupo", "Item", "SINAPI", "Descrição SINAPI", "Un", "Quantidade", "Preço unitário (R$)", "Custo (R$)", "Nota"],
+              [22, 58, 10, 70, 6, 12, 14, 14, 60])
+    r = 2
     for L in o["linhas"]:
-        r += 1
-        for c, x in enumerate([L["item"], str(L["sinapi"]), L["descr"], L["un"], L["qtd"], L["preco"]], 1):
-            ws.cell(row=r, column=c, value=x)
-        ws.cell(row=r, column=7, value=f"=E{r}*F{r}")
-        for c in (5, 6, 7):
+        ws.append([L["grupo"], L["item"], str(L["sinapi"]), L["descr"], L["un"], L["qtd"], L["preco"], None, L.get("nota") or ""])
+        ws.cell(row=r, column=8, value=f"=F{r}*G{r}")
+        for c in (6, 7, 8):
             ws.cell(row=r, column=c).number_format = "#,##0.00"
+        r += 1
+    fim = r - 1
     r += 1
-    ws.cell(row=r, column=1, value=f"SINAPI {o['mes']} {o['uf']}, {'com' if o['desonerado'] else 'sem'} desoneração. " + " ".join(o["premissas"])).font = Font(italic=True)
+    for g in dict.fromkeys(L["grupo"] for L in o["linhas"]):
+        ws.cell(row=r, column=2, value=f"Subtotal · {g}")
+        ws.cell(row=r, column=8, value=f'=SUMIF(A2:A{fim},"{g}",H2:H{fim})').number_format = "#,##0.00"
+        r += 1
+    ws.cell(row=r, column=2, value="Total garagem (custo direto, sem BDI)").font = Font(bold=True)
+    c = ws.cell(row=r, column=8, value=f"=SUM(H2:H{fim})")
+    c.number_format, c.font = "#,##0.00", Font(bold=True)
+    r += 2
+    ws.cell(row=r, column=1, value=f"SINAPI {o['mes']} {o['uf']}, {'com' if o['desonerado'] else 'sem'} desoneração.").font = Font(italic=True)
+    for x in o["premissas"]:
+        r += 1
+        ws.cell(row=r, column=1, value=f"• {x}")
+    for x in o.get("nao_achou") or []:
+        r += 1
+        ws.cell(row=r, column=1, value=f"• Sem preço no SINAPI: {x}")

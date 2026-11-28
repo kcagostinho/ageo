@@ -195,6 +195,22 @@ Saídas em `--saida`:
     - **Modelo e página:** subcamada "Vagas de garagem" na Arquitetura, com a área de cada vaga, as faixas amarelas no piso e o rótulo "Vaga nn". A ficha mostra rótulo × desenho, área, corredor, pilar e se a vaga está presa.
     - **Conferência:** grupo "Garagem".
     - **Preço:** SINAPI 102500 (faixa de 10 cm, tinta acrílica). Aba "Vagas".
+    - **Coberta ou descoberta:** pela linha de projeção do pavimento-tipo (camada `A-FLOR-OVHD`). O polígono do ambiente "Área Coberta da Garagem" é a garagem inteira.
+
+26. **Piso intertravado das garagens** (`piso_garagem.py`, `saida_piso.py`, lido junto com a arquitetura). Decisão do proprietário. Detalhes em `../docs/plano-piso-intertravado.md`.
+    - **Paginação:**
+      - bloco 20 × 10 × 8 cm em espinha de peixe a 90°;
+      - fiada de borda em soldado (20 cm) no contorno, com os degraus de até 15 cm alinhados;
+      - origem da espinha escolhida para dar menos peças pequenas;
+      - peça com menos de 1/4 do bloco recebe enchimento de concreto;
+      - recorte em volta dos pilares e das caixas de inspeção do esgoto (lidas do projeto sanitário).
+    - **Contenção:** guia nos portões e passagens abertas; soleira nas portas internas.
+    - **Modelo e página:**
+      - subcamada "Piso intertravado" na Arquitetura, bloco a bloco, com cortes e enchimento;
+      - ficha com as camadas;
+      - planta 2D com zoom em `piso.html`.
+    - **Conferência:** peças × área, peças pequenas, NBR 9781, contenção, caixas de inspeção nas vagas, drenagem da área descoberta.
+    - **Preço:** subleito (100576), base de BGS 15 cm (96396), pavimento 8 cm (92398), blocos a mais pelos cortes (insumo 36170), guia (94273). Abas "Piso da garagem" e "Garagem (orçamento)".
 
 ## Limitações conhecidas
 

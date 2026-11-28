@@ -51,6 +51,8 @@ from leitor import incendio as INC             # noqa: E402
 from leitor import orcamento_inc as OINC       # noqa: E402
 from leitor import saida_incendio as SINC      # noqa: E402
 from leitor import vagas as VG                 # noqa: E402
+from leitor import piso_garagem as PGAR        # noqa: E402
+from leitor import saida_piso as SPISO         # noqa: E402
 from dataclasses import replace as dc_replace  # noqa: E402
 from shapely.geometry import Polygon as _Poly   # noqa: E402
 from leitor.escala import calibrar             # noqa: E402
@@ -285,6 +287,8 @@ def medir(pdf: Path, saida: Path, obra: str, familia: str = "39") -> dict:
              "premissas": {"pe_direito_m": pd, "fonte_pe_direito": fontes,
                            "altura_padrao_m": Q.PADRAO_ALTURA, "varanda": PREMISSA_VARANDA}}
     dados["garagem"] = VG.ler_vagas(paginas, dados, log=print)      # vagas de garagem (camada C-PRKG + rótulos)
+    if dados["garagem"]:                                             # piso intertravado com a paginação (decisão do proprietário)
+        dados["garagem"]["piso"] = PGAR.ler_piso(dados, dados["garagem"].get("cobertas"), log=print)
     dados["quantitativos"] = Q.calcular(dados, pd)
     # paginação estimada, famílias 29 e 39 (detalhe bloco a bloco do primeiro pavimento-tipo)
     v_tipo = next((v["id"] for v in vistas_out if "1º" in v["titulo"]), None)
@@ -562,9 +566,10 @@ def planilha(dados: dict, destino: Path):
     SELE.abas(wb, dados, _cabecalho)
     SINC.abas(wb, dados, _cabecalho)
     VG.abas(wb, dados, _cabecalho)
+    PGAR.abas(wb, dados, _cabecalho)
     CONF.aba(wb, CONF.checar(dados), _cabecalho)
     ordem_abas = ["Leia-me", "Conferência", "Resumo", "Orçamento (B4)", "Insumos (B3)", "Preços (B4)", "Custo por pavimento (B4)", "Resumo quantitativos", "Resumo paredes", "Paginação", "Quantitativos", "Paredes",
-                  "Paginação por parede", "Ambientes", "Esquadrias", "Vagas", "Instalações (B4)", "Água fria", "Esgoto", "Água fria por coluna",
+                  "Paginação por parede", "Ambientes", "Esquadrias", "Vagas", "Piso da garagem", "Garagem (orçamento)", "Instalações (B4)", "Água fria", "Esgoto", "Água fria por coluna",
                   "Água fria trechos", "Esgoto trechos", "Água fria leitura", "Esgoto leitura", "Elétrica", "Elétrica (orçamento)",
                   "Elétrica - quadros", "Elétrica - pontos", "Elétrica - eletrodutos", "Incêndio", "Incêndio (orçamento)",
                   "Incêndio - peças", "Premissas", "Calibração"]
@@ -763,6 +768,9 @@ def main():
     if a.incendio:
         print("incêndio:", a.incendio.name)
         dados["incendio"] = INC.ler_incendio(a.incendio, dados, log=print)
+    es_ = (dados.get("hidraulica") or {}).get("esgoto") or {}
+    if dados.get("garagem") and es_.get("caixas_inspecao"):     # refaz o piso com as caixas de inspeção do esgoto
+        dados["garagem"]["piso"] = PGAR.ler_piso(dados, dados["garagem"].get("cobertas"), log=print)
     if not a.sem_preco:
         try:
             orc = orcamento(dados, a.saida, a.sinapi, a.desonerado)
@@ -809,6 +817,7 @@ def main():
     SP.pagina(dados, a.pdf, a.saida / "paredes.html")
     if dados.get("paginacao", {}).get("vista_detalhe"):
         SPG.pagina(dados, a.pdf, a.saida / "paginacao.html")
+    SPISO.pagina(dados, a.saida / "piso.html")
     conf = CONF.checar(dados)
     S3D.gerar(dados, a.saida / "obra.html", conf)          # página única: visão geral, 3D, plantas, quantitativos, orçamento
     falhas = [c for c in conf if not c[3]]

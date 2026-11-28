@@ -245,15 +245,38 @@ D.andares.forEach((A,ia)=>{
     M.compose(b.clone().sub(u.clone().multiplyScalar(ponta/2)).add(new THREE.Vector3(0,0.006,0)),q,new THREE.Vector3(ponta,1,lw*2.4));pt.setMatrixAt(i,M)});
    [seg,pt].forEach(me=>{me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"rota",A,sys:"rotas"};me.visible=false;g.add(me);incM.push(me)})}
  }
+ // piso intertravado da garagem: espinha de peixe (rede em sequências), fiada de borda, cortes, enchimento e caixas
+ const pisoM=[];
+ if(A.piso){const P=A.piso,L=P.L,C=P.C,M=new THREE.Matrix4(),q0=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),topo=0.012,h=0.03,j=0.004;
+  const qV=new THREE.Quaternion().setFromAxisAngle(Y,-Math.PI/2),S3=new THREE.Vector3(C-j,h,L-j),pos=new THREE.Vector3(),cor=new THREE.Color();
+  let n=P.b.length;P.r.forEach(([b,a0,k,m])=>{n+=k*((m&1)+((m>>1)&1))});
+  const tom=k=>{const r=Math.sin(k*12.9898+ia)*43758.5453,f=0.92+0.12*(r-Math.floor(r));return cor.setRGB(0.66*f,0.64*f,0.6*f)};
+  const me=new THREE.InstancedMesh(CUBO,mat({color:0xffffff}),n);let i=0;
+  const poe=(x,z,q)=>{pos.set(x,topo-h/2,z);M.compose(pos,q,S3);me.setMatrixAt(i,M);me.setColorAt(i,tom(i));i++};
+  P.r.forEach(([b,a0,k,m])=>{for(let a=a0;a<a0+k;a++){const px=P.o[0]+a*2*L+b*L,pz=P.o[1]+a*2*L-b*L;
+   if(m&1)poe(px+C/2,pz+L/2,q0);if(m&2)poe(px+1.5*L,pz+L+C/2,qV)}});
+  P.b.forEach(([x,z,an])=>poe(x,z,new THREE.Quaternion().setFromAxisAngle(Y,-(an+Math.PI/2))));
+  me.instanceMatrix.needsUpdate=true;me.instanceColor.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"piso",A,sys:"piso"};g.add(me);pisoM.push(me);pick.push(me);
+  const plano=(lst,y)=>{const ps=[];lst.forEach(f=>{const pts=[];for(let k=0;k<f.length;k+=2)pts.push(new THREE.Vector2(f[k],f[k+1]));
+    THREE.ShapeUtils.triangulateShape(pts,[]).forEach(t=>t.forEach(k=>ps.push(pts[k].x,y,pts[k].y)))});
+   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(ps,3));geo.computeVertexNormals();return geo};
+  const malha=(lst,y,c)=>{if(!lst.length)return;const mm=new THREE.Mesh(plano(lst,y),mat({color:c}));mm.userData={tipo:"piso",A,sys:"piso"};g.add(mm);pisoM.push(mm);pick.push(mm)};
+  malha([P.s],0.004,0x5E5850);                                                   // areia/rejunte (aparece nas juntas)
+  malha(P.c.filter(x=>x[0]===0).map(x=>x.slice(1)),topo,0x5FB0A6);               // peças cortadas
+  malha(P.c.filter(x=>x[0]===1).map(x=>x.slice(1)),topo,0x9A9893);               // enchimento de concreto
+  malha(P.k,topo+0.001,0x9A9893);                                                // requadro das caixas de inspeção
+  malha(P.k.map(f=>{const xs=f.filter((_,k)=>k%2===0),zs=f.filter((_,k)=>k%2===1),x0=Math.min(...xs)+0.1,x1=Math.max(...xs)-0.1,z0=Math.min(...zs)+0.1,z1=Math.max(...zs)-0.1;
+   return [x0,z0,x1,z0,x1,z1,x0,z1]}),topo+0.002,0x3E4650);                       // tampa
+ }
  // vagas de garagem: área de cada vaga (translúcida, clicável) e a demarcação pintada no piso
  const vagM=[];
  if(A.vagas){const M=new THREE.Matrix4(),q0=new THREE.Quaternion();
   if(A.vagas.r.length){const me=new THREE.InstancedMesh(CUBO,mat({color:0x6E93BD,transparent:true,opacity:0.28,depthWrite:false}),A.vagas.r.length);
-   A.vagas.r.forEach(([n,x0,z0,x1,z1],i)=>{M.compose(new THREE.Vector3((x0+x1)/2,0.008,(z0+z1)/2),q0,new THREE.Vector3(x1-x0-0.02,0.004,z1-z0-0.02));me.setMatrixAt(i,M)});
+   A.vagas.r.forEach(([n,x0,z0,x1,z1],i)=>{M.compose(new THREE.Vector3((x0+x1)/2,0.017,(z0+z1)/2),q0,new THREE.Vector3(x1-x0-0.02,0.004,z1-z0-0.02));me.setMatrixAt(i,M)});
    me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"vaga",arr:A.vagas.r,A,sys:"vagas"};g.add(me);vagM.push(me);pick.push(me)}
   if(A.vagas.l.length){const me=new THREE.InstancedMesh(CUBO,mat({color:0xF2C200}),A.vagas.l.length);
    A.vagas.l.forEach(([x0,z0,x1,z1],i)=>{const L=Math.hypot(x1-x0,z1-z0),hor=Math.abs(x1-x0)>=Math.abs(z1-z0);
-    M.compose(new THREE.Vector3((x0+x1)/2,0.012,(z0+z1)/2),q0,hor?new THREE.Vector3(L+0.10,0.006,0.10):new THREE.Vector3(0.10,0.006,L+0.10));me.setMatrixAt(i,M)});
+    M.compose(new THREE.Vector3((x0+x1)/2,0.021,(z0+z1)/2),q0,hor?new THREE.Vector3(L+0.10,0.006,0.10):new THREE.Vector3(0.10,0.006,L+0.10));me.setMatrixAt(i,M)});
    me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"vagal",sys:"vagas"};g.add(me);vagM.push(me)}
  }
  // cobertura: telhados (fibrocimento i=10%), calhas, laje e reservatórios da caixa d'água
@@ -273,6 +296,6 @@ D.andares.forEach((A,ia)=>{
    corp.position.set(x,A.cob.z_laje_res+A.cob.h_res/2,z);corp.userData.cobv=true;g.add(corp);
    const tampa=new THREE.Mesh(new THREE.SphereGeometry(r*0.94,28,8,0,Math.PI*2,0,Math.PI/2),mat({color:0x2F6DB5}));tampa.scale.y=0.22;tampa.position.set(x,A.cob.z_laje_res+A.cob.h_res,z);tampa.userData.cobv=true;g.add(tampa)});
  }
- andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,incM,vagM,rotulos:null});
+ andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,incM,vagM,pisoM,rotulos:null});
 });
 

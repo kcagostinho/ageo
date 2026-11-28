@@ -139,6 +139,16 @@ function selecionar(hit){
   <tr><td class="k">Patamar</td><td>${esc(pt)}</td></tr><tr><td class="k">Blondel (2e + p)</td><td>${nf(bl,1)} cm</td></tr>
   ${an.espelho_m?`<tr><td class="k">Anotado na planta</td><td>e = ${nf(an.espelho_m*100,0)} cm${an.piso_m?` · p = ${nf(an.piso_m*100,0)} cm`:""}${an.largura_m?` · L = ${nf(an.largura_m)} m`:""}</td></tr>`:""}</table>
   <div class="mut" style="margin-top:6px">Espelho calculado pelo desnível dos cortes ÷ nº de espelhos.${an.espelho_m&&Math.abs(an.espelho_m*E.N-E.dz)>0.03?` A planta anota ${nf(an.espelho_m*100,0)} cm (${E.N} × ${nf(an.espelho_m*100,0)} = ${nf(an.espelho_m*E.N)} m), diferente do corte: conferir com o arquiteto.`:""}${bl<63||bl>64?" NBR 9077 pede 63 a 64 cm na fórmula de Blondel e espelho de 16 a 18 cm: conferir.":""}</div>`;
+ }else if(u.tipo==="piso"){const P=u.A.piso,pr=(D.piso||{}).prem||{};
+  h=`<h3>Garagem · ${esc(nomeAndar(D.andares.indexOf(u.A)))}</h3><div class="big">Piso intertravado</div><div class="mut">${esc(pr.bloco||"")}</div><table>
+  <tr><td class="k">Paginação</td><td>${esc(pr.padrao||"")}; ${esc(pr.borda||"")}</td></tr>
+  <tr><td class="k">Área</td><td>${nf(P.a)} m²${P.desc?` (${nf(P.desc)} m² descobertos)`:""}</td></tr>
+  <tr><td class="k">Blocos inteiros</td><td>${nf(P.n[0]+P.n[1],0)} (${nf(P.n[1],0)} na fiada de borda)</td></tr>
+  <tr><td class="k">Peças cortadas</td><td>${nf(P.n[2],0)} <span class="mut">(verde-azulado)</span></td></tr>
+  <tr><td class="k">Enchimento</td><td>${nf(P.n[3],0)} peças menores que 1/4 do bloco <span class="mut">(cinza)</span></td></tr>
+  ${P.k.length?`<tr><td class="k">Caixas de inspeção</td><td>${P.k.length}, com requadro de concreto</td></tr>`:""}
+  <tr><td class="k">Camadas</td><td>${esc(pr.assentamento||"")}; ${esc(pr.base||"")}; subleito ${esc(pr.subleito||"")}</td></tr></table>
+  <div class="mut" style="margin-top:6px">Planta de paginação bloco a bloco: Documentos › Piso da garagem.</div>`;
  }else if(u.tipo==="vaga"){const M=new THREE.Matrix4();o.getMatrixAt(hit.instanceId,M);
   const hl=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:SEL,depthTest:false,transparent:true,opacity:0.6}));
   const p=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Vector3();M.decompose(p,q,e);e.y*=2;

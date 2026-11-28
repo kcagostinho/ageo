@@ -22,6 +22,18 @@ Atualizado em 28/11/2026.
   "data": "2026-11-27", "origem": "decisão do proprietário"}]}
 ```
 
+**Piso das garagens em bloco intertravado** (decisão do proprietário, 28/11/2026).
+- Bloco retangular 20 × 10 × 8 cm em espinha de peixe a 90°, com fiada de borda, sobre areia e base de brita graduada de 15 cm. Detalhes em `plano-piso-intertravado.md`.
+- O projeto não especifica o piso da garagem. **Pedido ao arquiteto:**
+  - indicar o piso nas plantas do subsolo e do térreo;
+  - indicar o caimento e as grelhas (ver o item abaixo).
+- **Drenagem.** As duas garagens têm 248,5 m² descobertos: subsolo 126,8 m² e térreo 121,7 m².
+  - A planta marca o piso em nível: -2,65 e +0,08.
+  - Nem a arquitetura nem o projeto sanitário têm ralo ou grelha na garagem.
+  - Não há projeto de águas pluviais.
+  - No subsolo, a água não sai para a rua por gravidade.
+- **Caixas de inspeção do esgoto no piso.** São 8, quatro em cada garagem. Quatro ficam dentro de vagas (02, 04, 10 e 17): a tampa precisa ser para tráfego de veículos.
+
 ## 1. Pavimentos tipo (1º ao 5º): sem divergência no projeto
 
 - Os 5 pavimentos são o mesmo desenho:
@@ -72,7 +84,11 @@ No térreo, pilares de concreto e um trecho de parede mais grossa avançam cerca
 
 ### Vagas (camada C-PRKG da prancha 01)
 
-- São 20 vagas, todas cobertas, para 20 apartamentos: 12 no térreo (01 a 12) e 8 no subsolo (13 a 20).
+- São 20 vagas para 20 apartamentos: 12 no térreo (01 a 12) e 8 no subsolo (13 a 20).
+- **Cobertura.** Só 5 vagas ficam sob a projeção do pavimento-tipo: 02, 03, 04, 17 e 18.
+  - 10 a 15, 19 e 20 ficam de 35% a 39% sob a projeção.
+  - As outras são descobertas.
+  - *Correção de 28/11/2026:* a primeira leitura dava as 20 como cobertas, porque usou o polígono da garagem inteira.
 - **Medida das vagas 17 a 20 (subsolo).**
   - O rótulo diz 2,50 × 4,50 m.
   - O desenho tem 2,30 × 4,50 m; as linhas da camada e as cotas conferem entre si.

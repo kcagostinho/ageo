@@ -382,7 +382,8 @@ const temAF=!!(D.hid&&D.hid.trechos.some(t=>t[8]!=="es")),temES=!!(D.hid&&D.hid.
 // camadas: [chave, nome, cor, material] ; a chave liga/desliga S.filt
 const CAMADAS=[
  {k:"arq",n:"Arquitetura",c:"var(--m-arq)",subs:[["esq","Esquadrias","#8FA3B3","alumínio, vidro e madeira"],["amb","Pisos","#D9D2C3","ambientes"],["esc","Escada","#C9C4B8","concreto e guarda-corpo"],["cob","Telhado e caixa d'água","#B9B6AE","fibrocimento e reservatórios"],
-  ...(D.vagas?[["vagas","Vagas de garagem","#F2C200","demarcação pintada no piso"]]:[])]},
+  ...(D.vagas?[["vagas","Vagas de garagem","#F2C200","demarcação pintada no piso"]]:[]),
+  ...(D.andares.some(A=>A.piso)?[["piso","Piso intertravado","#A8A399","garagem · espinha de peixe"]]:[])]},
  {k:"cinza",n:"Parte cinza",c:"var(--m-cinza)",subs:[["estrutural","Alvenaria estrutural","var(--m-est)","bloco de concreto 14"],["vedação","Alvenaria de vedação","var(--m-ved)","bloco de concreto 9"],
   ["a definir","Paredes a definir","#CCC6B9","térreo e subsolo"],["concreto","Pilares e concreto","var(--m-conc)","concreto armado"],["laje","Lajes","#BDB9AF","concreto armado"],["muro","Muros","#C6C0B5","divisa"],
   ["ext","Paredes de fachada",null,""],["int","Paredes internas",null,""]]},
@@ -393,7 +394,7 @@ const CAMADAS=[
  ...(D.ele?[]:[{k:"ele",n:"Elétrica",c:"var(--m-ele)",na:"sem projeto"}])];
 const CORES=[["mat","Material"],["amb","Uso dos ambientes"],...(temPag?[["blocos","Blocos (paginação)"]]:[]),...(D.orc?[["custo","Custo"]]:[])];
 const CAMS=[["iso","Iso"],["planta","Planta"],["cima","Cima"],["baixo","Baixo"],["esq","Esq."],["dir","Dir."]];
-const S={view:"m3d",andar:-1,cor:"mat",rot:false,filt:{esq:true,amb:true,esc:true,cob:true,vagas:true,"estrutural":true,"vedação":true,"a definir":true,concreto:true,laje:true,muro:false,ext:true,int:true,af:false,es:false,eletroduto:false,pontos:false,extintores:false,iluminacao:false,sinalizacao:false,rotas:false,pcf:false,cintas:false,graute:true},
+const S={view:"m3d",andar:-1,cor:"mat",rot:false,filt:{esq:true,amb:true,esc:true,cob:true,vagas:true,piso:true,"estrutural":true,"vedação":true,"a definir":true,concreto:true,laje:true,muro:false,ext:true,int:true,af:false,es:false,eletroduto:false,pontos:false,extintores:false,iluminacao:false,sinalizacao:false,rotas:false,pcf:false,cintas:false,graute:true},
  explode:0,corte:false,alt:1.2,cortev:false,eixov:"x",posv:0.5,sel:null,metrica:"parede",modo:"paredes",labs:[]};
 const hidOn=()=>!!(D.hid&&(S.filt.af||S.filt.es)),eleOn=()=>!!(D.ele&&(S.filt.eletroduto||S.filt.pontos));
 const incOn=()=>!!(D.inc&&["extintores","iluminacao","sinalizacao","rotas","pcf"].some(k=>S.filt[k]));
@@ -496,6 +497,7 @@ function atualizar(){
   F.hidM.forEach(me=>{const sy=me.userData.sys;me.visible=!!S.filt[sy?"es":"af"];me.material.transparent=abaixo;me.material.opacity=abaixo?0.25:1});
   F.eleM.forEach(me=>{me.visible=!!S.filt[me.userData.sys];me.material.transparent=abaixo;me.material.opacity=abaixo?0.25:1});
   F.vagM.forEach(me=>{me.visible=!!S.filt.vagas});
+  F.pisoM.forEach(me=>{me.visible=!!S.filt.piso&&S.modo!=="inst"});       // nas instalações o piso sai (os coletores passam por baixo)
   F.incM.forEach(me=>{me.visible=!!S.filt[me.userData.sys];const op=me.material.userData.op??1;me.material.transparent=abaixo||op<1;me.material.opacity=abaixo?0.25*op:op});
   F.pecas.forEach(me=>{const u=me.userData;me.visible=blocos&&S.filt[u.tipoParede]!==false&&S.filt[u.fachada?"ext":"int"];
    const apagado=S.filt.cintas&&u.cat==="blo";me.material.transparent=abaixo||apagado;me.material.opacity=abaixo?0.12:(apagado?0.1:1);me.material.depthWrite=!(abaixo||apagado)});
@@ -504,7 +506,7 @@ function atualizar(){
   F.grauteM.forEach(me=>{me.visible=blocos&&S.filt.graute&&S.filt.estrutural});
   F.esq.forEach(me=>{me.visible=S.filt.esq&&S.modo!=="ambientes"&&!inst});
   F.escM.forEach(me=>{me.visible=S.filt.esc});
-  F.ambs.forEach(me=>{me.visible=S.filt.amb||S.modo==="ambientes";
+  F.ambs.forEach(me=>{me.visible=(S.filt.amb||S.modo==="ambientes")&&!(F.A.piso&&S.filt.piso&&/Garagem/.test(me.userData.a.nome)&&S.modo!=="ambientes");
    me.material.color.setHex(S.modo==="ambientes"||me===S.sel?.obj?(me===S.sel?.obj?SEL:COR_AMB[me.userData.a.tipo]):0xE4E1D8);
    if(!abaixo){me.material.transparent=inst;me.material.opacity=inst?0.25:1;me.material.depthWrite=!inst}});
   F.g.children.forEach(c=>{const u=c.userData||{};

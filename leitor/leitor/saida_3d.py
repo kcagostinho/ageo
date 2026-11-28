@@ -289,6 +289,11 @@ def montar(dados: dict) -> dict:
         vids = {x["id"]: x["titulo"] for x in dados["vistas"]}
         for vid, ls in gar["pintura"].items():
             vg_por_pav.setdefault(vids[vid], {"r": [], "l": []})["l"] += [[_r(a[0], 3), _r(a[1], 3), _r(b[0], 3), _r(b[1], 3)] for a, b in ls]
+    piso_por_pav = {}
+    if gar and gar.get("piso"):
+        from .piso_garagem import dados_3d
+        for vid, pg in gar["piso"]["pavimentos"].items():
+            piso_por_pav[pg["pavimento"]] = dados_3d(pg)
     andares = []
     esc_vista = {e["vista"]: e for e in dados.get("escadas", [])}
     pegada_ant = None                                  # projeção da escada do andar de baixo (furo nesta laje)
@@ -443,6 +448,10 @@ def montar(dados: dict) -> dict:
         n_jan = sum(1 for x in par_out for y in x["vaos"] if y[0] == "janela")
         n_var = sum(1 for x in par_out for y in x["vaos"] if y[0] == "varanda")
         resumo.append(["Vãos nas paredes", f"{n_portas} portas · {n_jan} janelas" + (f" · {n_var} varandas" if n_var else "")])
+        pg_a = next((x for x in (((gar or {}).get("piso") or {}).get("pavimentos") or {}).values() if x["pavimento"] == v["titulo"]), None)
+        if pg_a:
+            resumo.append(["Piso intertravado (garagem)", f"{pg_a['area_m2']:,.1f} m² · {pg_a['n_inteiros'] + pg_a['n_borda']:,} blocos inteiros · "
+                                                          f"{pg_a['n_cortes']:,} cortados"])
         vg_a = [x for x in (gar or {}).get("vagas", []) if x["pavimento"] == v["titulo"]]
         if vg_a:
             dem = sum(math.dist(a, b) for a, b in gar["pintura"].get(v["id"], []))
@@ -490,7 +499,7 @@ def montar(dados: dict) -> dict:
             ele_andar = {"t": [[r2(a), r2(c - zz), r2(b), r2(d), r2(f - zz), r2(e), dm, i] for a, b, c, d, e, f, dm, i in ep["t"]],
                          "p": [[r2(a), r2(c - zz), r2(b), k, i] for a, b, c, k, i in ep["p"]]}
         andares.append({"id": v["id"], "nome": v["titulo"], "ordem": ordem, "z": _r(z[v["titulo"]], 2), "pd": pdv, "pag": pag, "hid": hid_andar,
-                        "ele": ele_andar, "inc": inc_por_pav.get(v["titulo"]), "vagas": vg_por_pav.get(v["titulo"]),
+                        "ele": ele_andar, "inc": inc_por_pav.get(v["titulo"]), "vagas": vg_por_pav.get(v["titulo"]), "piso": piso_por_pav.get(v["titulo"]),
                         "ambientes": amb_out, "paredes": par_out, "laje": laje_out, "escada": escada_out,
                         "resumo": [[k, val.replace(",", "X").replace(".", ",").replace("X", ".")] for k, val in resumo]})
 
@@ -589,7 +598,8 @@ def montar(dados: dict) -> dict:
                  "areas": {k: _r(v, 2) for k, v in orc["areas"].items()},
                  "cub": cub and {"padrao": cub["padrao"], "mes": cub["mes"], "valor": cub["valor"], "ref": _r(cub["custo_ref"], 2)}}
     return {"obra": dados["obra"], "doc": dados["documento"], "gerado": dados["gerado_em"], "andares": andares, "resumoObra": obra,
-            "orc": orc3d, "hid": hid_out, "ele": ele_out, "inc": inc_out, "vagas": vg_info or None}
+            "orc": orc3d, "hid": hid_out, "ele": ele_out, "inc": inc_out, "vagas": vg_info or None,
+            "piso": {"prem": gar["piso"]["premissas"], "tot": gar["piso"]["totais"]} if gar and gar.get("piso") else None}
 
 
 WEB = Path(__file__).parent / "web"
@@ -803,6 +813,17 @@ def painel(dados: dict, conf: list) -> dict:
         linhas_vg += [["… cobertas", "un", sum(1 for v in vs if v["coberta"]), None, 0], ["… presas (em fila)", "un", sum(1 for v in vs if v["presa"]), None, 0],
                       ["Área das vagas", "m²", round(sum(v["area_m2"] for v in vs), 2), None, 2],
                       ["Demarcação pintada (faixa de 10 cm)", "m", gar["pintura_m"], None, 2]]
+        if gar.get("piso"):
+            t = gar["piso"]["totais"]
+            linhas_vg += [["Piso intertravado 20 × 10 × 8 cm (espinha de peixe)", "m²", round(t["area_m2"] - t.get("caixas_m2", 0), 2), None, 2],
+                          ["… blocos a comprar (com cortes e 2% de quebra)", "un", t["blocos_un"], None, 0],
+                          ["… blocos inteiros (campo + fiada de borda)", "un", t["n_inteiros"] + t["n_borda"], None, 0],
+                          ["… peças cortadas", "un", t["n_cortes"], None, 0],
+                          ["… peças pequenas (enchimento de concreto)", "un", t["n_pequenas"], None, 0],
+                          ["Base de brita graduada (15 cm)", "m³", round((t["area_m2"] - t.get("caixas_m2", 0)) * 0.15, 2), None, 2],
+                          ["Guia de contenção (portões e passagens)", "m", t.get("guia_m", 0), None, 2],
+                          ["Caixas de inspeção no piso", "un", t.get("caixas_un", 0), None, 0],
+                          ["Área descoberta (sem drenagem no projeto)", "m²", t.get("descoberta_m2", 0), None, 2]]
         quant.append(["Garagem", "var(--m-arq)", linhas_vg])
     if inc:
         from .incendio import PLACAS
@@ -857,9 +878,13 @@ def painel(dados: dict, conf: list) -> dict:
             etapas.append({"cod": cod, "n": "Instalações elétricas", "total": round(t_el, 2), "subs": subs_e})
         if o_vg:
             cod = f"{len(etapas) + 1:02d}"
-            itens = [[L["item"], L["un"], round(L["qtd"], 3), round(L["preco"], 2), round(L["custo"], 2), str(L.get("sinapi") or "")] for L in o_vg["linhas"]]
-            etapas.append({"cod": cod, "n": "Garagem", "total": round(t_vg, 2),
-                           "subs": [{"cod": f"{cod}.1", "n": "Demarcação das vagas", "total": round(t_vg, 2), "cor": "var(--m-arq)", "leg": "Garagem", "itens": itens}]})
+            subs = []
+            for g in dict.fromkeys(L["grupo"] for L in o_vg["linhas"]):
+                its = [[L["item"], L["un"], round(L["qtd"], 3), round(L["preco"], 2), round(L["custo"], 2), str(L.get("sinapi") or "")]
+                       for L in o_vg["linhas"] if L["grupo"] == g]
+                subs.append({"cod": f"{cod}.{len(subs) + 1}", "n": g, "total": round(sum(x[4] for x in its), 2), "cor": "var(--m-arq)",
+                             "leg": "Garagem", "itens": its})
+            etapas.append({"cod": cod, "n": "Garagem", "total": round(t_vg, 2), "subs": subs})
         if o_in:
             cod = f"{len(etapas) + 1:02d}"
             subs_i = []
@@ -891,11 +916,14 @@ def painel(dados: dict, conf: list) -> dict:
     if not ele:
         docs.append(["Projeto elétrico", None, None, "não recebido", False])
     tem_pag = bool(dados.get("paginacao", {}).get("vista_detalhe"))
-    plantas = [["Áreas", "conferencia.html"], ["Paredes", "paredes.html"]] + ([["Paginação", "paginacao.html"]] if tem_pag else [])
+    tem_piso = bool((dados.get("garagem") or {}).get("piso"))
+    plantas = [["Áreas", "conferencia.html"], ["Paredes", "paredes.html"]] + ([["Paginação", "paginacao.html"]] if tem_pag else []) + \
+              ([["Piso da garagem", "piso.html"]] if tem_piso else [])
     arquivos = [["Planilha de medição e orçamento", "medicao.xlsx", "todas as tabelas, para abrir no Excel"],
                 ["Conferência das áreas", "conferencia.html", "planta 2D: área medida × rótulo do arquiteto"],
                 ["Paredes", "paredes.html", "planta 2D: tipo de cada parede"]] + \
                ([["Paginação", "paginacao.html", "planta 2D e elevações bloco a bloco"]] if tem_pag else []) + \
+               ([["Piso da garagem", "piso.html", "planta 2D: piso intertravado bloco a bloco (espinha de peixe)"]] if tem_piso else []) + \
                [["Dados da leitura", "obra.json", "tudo o que foi lido, em JSON"]]
     return {"obra": dados["obra"], "sub": f"{unid} unidades · {_fmt(area)} m²" if unid else f"{_fmt(area)} m²", "escopo": escopo,
             "gerado": ger, "sinapi": sinapi, "kpis": kpis, "disc": disc, "pend": pend, "quant": quant, "orc": orc_out,

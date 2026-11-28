@@ -71,6 +71,30 @@ def ramais_da_planta(pg, caixa, T, m_pt, minimo_m=0.06, dn_max=100):
     return out
 
 
+def caixas_inspecao(pg, caixa, T, m_pt, lado=(0.33, 0.47)):
+    """Caixas de inspeção no piso (térreo e subsolo): quadrado de ~40 cm hachurado, desenhado em 4 ou mais
+    pedaços no mesmo lugar. Devolve centro (x, y na arquitetura) e lado (m)."""
+    R = pg.rotation_matrix
+    s, tx_, ty_ = T
+    grupos = []
+    for d in pg.get_drawings():
+        r = d["rect"] * R
+        r.normalize()
+        if not (caixa[0] <= r.x0 <= caixa[2] and caixa[1] <= r.y0 <= caixa[3]):
+            continue
+        w, h = r.width * m_pt, r.height * m_pt
+        if not (lado[0] <= w <= lado[1] and abs(w - h) < 0.02):
+            continue
+        c = ((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+        g = next((g for g in grupos if math.dist(g[0], c) < 2.5), None)
+        if g:
+            g[1] += 1
+            g[2] = max(g[2], w)
+        else:
+            grupos.append([c, 1, w])
+    return [{"xy": [round(s * c[0] + tx_, 2), round(s * c[1] + ty_, 2)], "lado_m": round(w, 3)} for c, n, w in grupos if n >= 3]
+
+
 def caixas_da_planta(pg, caixa, T, m_pt, lado=(0.08, 0.21), lado_redonda=(0.13, 0.21)):
     """Caixas sifonadas e ralos da planta: o símbolo tem um quadrado ('qu') de ~10 cm ou um círculo de ~15 cm
     (caixa redonda, desenhada como dois meios-círculos). Círculos menores que 13 cm são os tubos de queda e
@@ -297,7 +321,7 @@ def ler_esgoto(pdf, dados: dict, log=print) -> dict:
             log(f"  isométrico {nome} (pág. {pg.number + 1}): {len(v['rotulos'])} rótulos, {rep} repetidos no mesmo tubo, "
                 + ", ".join(f"DN{k} {q:.2f}" for k, q in sorted(tot.items())))
     # 2. plantas: registro, balões (TQ/V), ramais (tipo) e rede com rótulos (térreo/subsolo)
-    plantas_out, pontos, ramais, redes, caixas_pav = [], defaultdict(dict), [], {}, {}
+    plantas_out, pontos, ramais, redes, caixas_pav, insp = [], defaultdict(dict), [], {}, {}, []
     for pg in doc:
         tx = textos(pg)
         for p in plantas(pg, tx, NOMES_PLANTA):
@@ -320,6 +344,7 @@ def ler_esgoto(pdf, dados: dict, log=print) -> dict:
                 caixas_pav[p["pavimento"]] = caixas_da_planta(pg, cx, T, m_pt)
             elif p["pavimento"] in ("Pavimento Térreo", "Sub-Solo"):
                 redes[p["pavimento"]] = {**rede_da_planta(pg, cx, T, m_pt), "vista": va["id"]}
+                insp += [{**c, "pav": p["pavimento"], "vista": va["id"]} for c in caixas_inspecao(pg, cx, T, m_pt)]
                 if p["pavimento"] == "Pavimento Térreo":
                     # só as caixas sifonadas quadradas (salão de festas): os círculos grandes do térreo são outra coisa
                     caixas_pav[p["pavimento"]] = [c for c in caixas_da_planta(pg, cx, T, m_pt) if c["forma"] == "quadrada"]
@@ -447,7 +472,7 @@ def ler_esgoto(pdf, dados: dict, log=print) -> dict:
              "isometricos": [{k: v[k] for k in ("titulo", "pagina", "repetidos", "sem_tubo", "rotulos", "colunas", "codigos", "inferidos", "declividades")} |
                              {"n_tubos": len(v["itens"])} for v in vistas],
              "plantas": plantas_out, "colunas": colunas, "apartamentos": apartamentos, "coletores": coletores,
-             "ramais": ramais, "extras_3d": extras_3d, "pecas_3d": pecas_3d, "conexoes": dict(conexoes), "conexoes_aptos": dict(cod_apt),
+             "ramais": ramais, "extras_3d": extras_3d, "pecas_3d": pecas_3d, "caixas_inspecao": insp, "conexoes": dict(conexoes), "conexoes_aptos": dict(cod_apt),
              "conexoes_coletores": {k: max(cod_col.get(k, 0), cod_pl.get(k, 0)) for k in set(cod_col) | set(cod_pl)},
              "tabela_projetista": tabela, "avisos": avisos}
     saida["auditoria"] = auditar(saida, dados)
