@@ -149,7 +149,7 @@ function selecionar(hit){
   <tr><td class="k">Rótulo</td><td>${esc(rot.replace("X"," × "))} m</td></tr>
   <tr><td class="k">No desenho</td><td>${nf(med[0])} × ${nf(med[1])} m${dif?' <span class="mut">(diferente do rótulo)</span>':""}</td></tr>
   <tr><td class="k">Área</td><td>${nf(area)} m²</td></tr>
-  ${cor!=null?`<tr><td class="k">Corredor em frente</td><td>${cor>=20?"aberto":nf(cor)+" m"}</td></tr>`:""}
+  ${cor!=null&&!presa?`<tr><td class="k">Corredor em frente</td><td>${cor>=20?"aberto":nf(cor)+" m"}</td></tr>`:""}
   ${obs.length?`<tr><td class="k">Pilar/parede</td><td>${obs.map(([t,e,c])=>`${t==="concreto"?"pilar":t} entra ${nf(e*100,0)} cm em ${nf(c)} m`).join("; ")}</td></tr>`:""}</table>`;
  }else if(u.tipo==="inc"){const M=new THREE.Matrix4();o.getMatrixAt(hit.instanceId,M);
   const hl=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:SEL,depthTest:false,transparent:true,opacity:0.9}));
