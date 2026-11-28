@@ -26,10 +26,11 @@ const NOME_ELE={tomada_baixa:"Tomada baixa",tomada_media:"Tomada média",tomada_
  arandela:"Arandela",luminaria:"Luminária de teto",quadro:"Quadro de distribuição",medicao:"Caixa de medição",entrada:"Entrada de serviço",cx:"Caixa de passagem",forca:"Ponto de força"};
 const tipoPecaG=c=>{const d=((D.hid&&D.hid.cod[String(c).padStart(2,"0")])||"").toUpperCase();
  if(c>=70||d.startsWith("REGISTRO")||d.startsWith("HIDR"))return "reg";if(d.includes("BUCHA DE LAT"))return "pto";if(d.startsWith("BUCHA")||d.startsWith("LUVA"))return "luva";return "no"};
-const COR_PECA={0:0xD9D6CC,1:0xB4AE9E,2:0x8E7CC3,3:0xE08A1E,4:0xF2B24C,5:0x262626,6:0x8F8A80};
-const COR_PECA_VED={0:0xB9CFE4,1:0x8EAFCF,3:0xE08A1E,4:0xF2B24C,5:0x262626,6:0x8F8A80};
+const COR_JUNTA=0x77736B;
+const COR_PECA={0:0xD9D6CC,1:0xB4AE9E,2:0x8E7CC3,3:0xE08A1E,4:0xF2B24C,5:0x2A9D8F,6:COR_JUNTA};
+const COR_PECA_VED={0:0xB9CFE4,1:0x8EAFCF,3:0xE08A1E,4:0xF2B24C,5:0x2A9D8F,6:COR_JUNTA};
 const NOME_PECA=[["inteiro 14×19×39",0xD9D6CC],["meio 14×19×19",0xB4AE9E],["amarração 34/54",0x8E7CC3],["canaleta J (cinta fachada)",0xE08A1E],
- ["canaleta U (cinta, verga, contraverga)",0xF2B24C],["corte/compensador",0x262626],["enchimento de argamassa (< 5 cm)",0x8F8A80],["vedação 9 cm",0xB9CFE4],["graute vertical",0x1F4E8C]];
+ ["canaleta U (cinta, verga, contraverga)",0xF2B24C],["corte/compensador",0x2A9D8F],["argamassa: junta e enchimento (< 5 cm)",COR_JUNTA],["vedação 9 cm",0xB9CFE4],["graute vertical",0x1F4E8C]];
 const nf=(n,d=2)=>n==null?"—":Number(n).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -99,7 +100,7 @@ D.andares.forEach((A,ia)=>{
   const me=new THREE.Mesh(geo,mat({vertexColors:true}));me.userData={tipo:"par",tipoParede:tipo,fachada:k.endsWith("ext"),tri,faixas,A,base:rgb};
   g.add(me);paredes.push(me);pick.push(me)});
  // paginação: blocos instanciados (uma malha por tipo de parede × fachada × bloco/canaleta)
- const pecas=[],grauteM=[];
+ const pecas=[],grauteM=[],juntaM=[];
  if(A.pag){
   const caixaU=new THREE.BoxGeometry(1,1,1),lista={};
   A.pag.linhas.forEach((L,il)=>L.f.forEach((fi,k)=>fi.forEach(([u,w,c])=>{if(c>=8)return;
@@ -114,6 +115,16 @@ D.andares.forEach((A,ia)=>{
     col.setHex((tipo==="vedação"?COR_PECA_VED:COR_PECA)[c]??0xcccccc);me.setColorAt(i,col);base.set([col.r,col.g,col.b],i*3);linha[i]=il});
    me.instanceMatrix.needsUpdate=true;me.instanceColor.needsUpdate=true;me.computeBoundingSphere();
    me.userData={tipo:"pec",tipoParede:tipo,fachada:fach==="ext",cat,linha,base,A};me.visible=false;g.add(me);pecas.push(me);pick.push(me)});
+  // argamassa: uma faixa por trecho contínuo de peças, 1 cm recuada da face do bloco (aparece nas juntas,
+  // em vez do vazio atrás delas)
+  const runs={};
+  A.pag.linhas.forEach((L,il)=>L.f.forEach((fi,k)=>{const key=L.tipo+"|"+(L.fachada?"ext":"int"),arr=runs[key]=runs[key]||[];let r=null;
+   fi.filter(p=>p[2]<8).sort((a,b)=>a[0]-b[0]).forEach(([u,w])=>{if(r&&u-r[1]<2)r[1]=Math.max(r[1],u+w);else{r=[u,u+w];arr.push([il,k,r])}})}));
+  Object.entries(runs).forEach(([key,arr])=>{const [tipo,fach]=key.split("|"),me=new THREE.InstancedMesh(caixaU,mat({color:COR_JUNTA}),arr.length);
+   arr.forEach(([il,k,[u0,u1]],i)=>{const L=A.pag.linhas[il],dx=L.b[0]-L.a[0],dz=L.b[1]-L.a[1],LL=Math.hypot(dx,dz)||1e-6,ax=dx/LL,az=dz/LL,um=(u0+u1)/200;
+    pos.set(L.a[0]+ax*um,k*0.2+0.1,L.a[1]+az*um);q.setFromAxisAngle(Y,Math.atan2(-az,ax));
+    esc_.set(Math.max((u1-u0)/100-0.004,0.01),0.2,(tipo==="vedação"?0.09:0.14)-0.02);M.compose(pos,q,esc_);me.setMatrixAt(i,M)});
+   me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"junta",tipoParede:tipo,fachada:fach==="ext"};me.visible=false;g.add(me);juntaM.push(me)});
   // pontos de graute vertical
   const cil=new THREE.CylinderGeometry(0.045,0.045,1,10),gm=new THREE.InstancedMesh(cil,mat({color:0x1F4E8C}),A.pag.graute.length);
   A.pag.graute.forEach(([x,z],i)=>{M.compose(new THREE.Vector3(x,A.pd/2,z),new THREE.Quaternion(),new THREE.Vector3(1,A.pd+0.02,1));gm.setMatrixAt(i,M)});
@@ -225,6 +236,6 @@ D.andares.forEach((A,ia)=>{
    corp.position.set(x,A.cob.z_laje_res+A.cob.h_res/2,z);corp.userData.cobv=true;g.add(corp);
    const tampa=new THREE.Mesh(new THREE.SphereGeometry(r*0.94,28,8,0,Math.PI*2,0,Math.PI/2),mat({color:0x2F6DB5}));tampa.scale.y=0.22;tampa.position.set(x,A.cob.z_laje_res+A.cob.h_res,z);tampa.userData.cobv=true;g.add(tampa)});
  }
- andares.push({g,A,mats,ambs,paredes,pecas,grauteM,esq,escM,hidM,eleM,rotulos:null});
+ andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,rotulos:null});
 });
 

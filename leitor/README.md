@@ -49,12 +49,13 @@ Saídas em `--saida`:
     - Classificação inicial: fachada, divisa entre unidades e núcleo = estrutural; interna da unidade = vedação; pavimentos sem unidades = a definir; muros e pilares à parte.
     - Ajustes manuais em `obras/<obra>/ajustes_paredes.json`.
 11. **Paginação** (`paginacao.py`): fiada a fiada, por linha de parede (paredes colineares unidas).
-    - Cantos em L alternados; T com bloco especial; família 39 com bloco 34 no canto.
+    - Grade modular: cada fiada corre numa grade defasada meio bloco da de baixo; a sobra fora do módulo vira um corte encostado no que interrompe a fiada (ombreira, canto, encontro), nunca solto no meio do pano. As arrumações candidatas encaixam numa das pontas ou ficam a meio bloco das juntas de baixo; se nenhuma evita junta a prumo, uma busca exaustiva (com corte no meio do pano, penalizado) decide.
+    - Cantos em L alternados (família 39: bloco 34 na ponta que passa).
+    - T entre estruturais com amarração direta: fiadas ímpares com o bloco especial centrado na parede que passa; pares com a que chega entrando na outra (bloco 34 na ponta). Junto a vão ou verga, sem amarração naquela fiada (grampo/tela).
     - Cruzamento em X: a estrutural passa sobre a vedação; paredes de mesmo tipo alternam por fiada.
-    - Junta a prumo = desencontro menor que 5 cm com a fiada de baixo. Se as arrumações simples não evitam, uma busca exaustiva escolhe a sequência de peças.
-    - Corte mínimo de 5 cm. Sobra menor entre peças fixas vira enchimento de argamassa.
-    - Vergas e contravergas em canaleta; cinta de respaldo (J na fachada).
-    - Meio bloco junto a vãos nas fiadas pares; sobras fora do módulo contadas como corte.
+    - Junta a prumo = desencontro menor que 5 cm com a fiada de baixo; desencontro de 5 a 10 cm é evitado quando há outra arrumação.
+    - Corte mínimo de 5 cm. Sobra menor vai para as juntas do trecho (até 3 mm por junta, NBR 16868-2); só entre peças fixas vira enchimento de argamassa.
+    - Vergas e contravergas não mudam a grade: os blocos no vão + transpasse (≥ 30 cm) viram canaleta U. Cinta de respaldo (J na fachada).
     - Gera a comparação das famílias 29 e 39 e o ajuste que cada parede precisaria para fechar no módulo.
 12. **Insumos** (`insumos.py`), com a família escolhida (`--familia 39`, padrão):
     - blocos e canaletas da paginação;

@@ -81,10 +81,14 @@ def abas(wb, dados, cabecalho):
         f"transpasse de verga/contraverga {PREMISSAS['transpasse_verga_cm']} cm de cada lado; vão de alvenaria arredondado para a fiada de cima.",
         "Estrutural: última fiada em canaleta (cinta de respaldo; J na fachada). Vedação: última fiada em bloco comum com encunhamento.",
         "Térreo e subsolo (sob a transição) e muros não entram na paginação: aparecem como 'a definir' na aba Paredes.",
-        "Amarração: em cada trecho de cada fiada o leitor escolhe começar com bloco inteiro ou meio bloco, e deixar a sobra numa ou noutra ponta, "
-        "para nenhuma junta vertical ficar a prumo com a fiada de baixo; blocos de amarração T e pontas de verga se deslocam alguns centímetros pelo mesmo motivo.",
+        "Grade modular: em cada fiada os blocos correm numa grade defasada meio bloco da fiada de baixo; a sobra fora do módulo vira "
+        "um corte encostado no que interrompe a fiada (ombreira de vão, canto, encontro), nunca solto no meio do pano. Sobra menor que 5 cm "
+        "vai para as juntas do trecho (até 3 mm por junta, NBR 16868-2: junta 10 ± 3 mm); entre peças fixas, enchimento de argamassa.",
+        "Vergas e contravergas não mudam a grade: os blocos da fiada que caem no trecho (vão + transpasse) viram canaleta U.",
+        "Encontro em T entre paredes estruturais (amarração direta): fiadas ímpares com o bloco 14×19×54 na parede que passa; "
+        "fiadas pares com a parede que chega entrando na outra (ponta com o bloco 14×19×34). Junto a vão ou verga, grampo/tela.",
         "Cortes = sobras fora do módulo (corte de bloco ou compensador). Junto a vão indica largura/posição de porta ou janela fora do módulo; "
-        "em trecho corrido indica comprimento de parede fora do módulo.",
+        "em trecho corrido indica comprimento de parede ou posição de encontro fora do módulo.",
     ]
     for i, t in enumerate(notas, r):
         c = ws.cell(row=i, column=1, value=t)
@@ -131,9 +135,9 @@ MODELO = r"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paginação da Alvenaria</title>
 <style>
-:root{--bg:#FAFAF7;--card:#fff;--elev:#F1EFE8;--bd:rgba(0,0,0,.1);--tx:#1A1A1A;--mut:#5F5E5A;--dim:#888780;--acc:#0F6E56;--bloco:#D9D6CC;--meio:#EDEAE0;--esp:#8E7CC3;--can:#E39B3A;--ver:#C0392B;--corte:#1A1A1A}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1A1A1A;--card:#242422;--elev:#2C2C2A;--bd:rgba(255,255,255,.12);--tx:#F5F5F2;--mut:#B4B2A9;--dim:#888780;--acc:#5DCAA5;--bloco:#7A776E;--meio:#A9A598;--corte:#FFFFFF}}
-:root[data-theme=dark]{--bg:#1A1A1A;--card:#242422;--elev:#2C2C2A;--bd:rgba(255,255,255,.12);--tx:#F5F5F2;--mut:#B4B2A9;--dim:#888780;--acc:#5DCAA5;--bloco:#7A776E;--meio:#A9A598;--corte:#FFFFFF}
+:root{--bg:#FAFAF7;--card:#fff;--elev:#F1EFE8;--bd:rgba(0,0,0,.1);--tx:#1A1A1A;--mut:#5F5E5A;--dim:#888780;--acc:#0F6E56;--bloco:#D9D6CC;--meio:#EDEAE0;--esp:#8E7CC3;--can:#E39B3A;--ver:#C0392B;--corte:#2A9D8F;--arg:#77736B}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1A1A1A;--card:#242422;--elev:#2C2C2A;--bd:rgba(255,255,255,.12);--tx:#F5F5F2;--mut:#B4B2A9;--dim:#888780;--acc:#5DCAA5;--bloco:#7A776E;--meio:#A9A598;--corte:#4FC1B2;--arg:#4A4741}}
+:root[data-theme=dark]{--bg:#1A1A1A;--card:#242422;--elev:#2C2C2A;--bd:rgba(255,255,255,.12);--tx:#F5F5F2;--mut:#B4B2A9;--dim:#888780;--acc:#5DCAA5;--bloco:#7A776E;--meio:#A9A598;--corte:#4FC1B2;--arg:#4A4741}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:1320px;margin:0 auto;padding:16px}h1{font-size:18px;margin:0 0 2px;font-weight:600}.sub{color:var(--mut);font-size:12px;margin-bottom:12px}
 .seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;margin-bottom:10px}
@@ -157,13 +161,13 @@ td.n,th.n{text-align:right}tr.g td{color:var(--mut);font-size:11.5px;text-transf
 <div class="grid">
 <div class="card"><div class="plan" id="plan"></div></div>
 <div class="card pad"><h2 id="et">Elevação</h2><div class="info" id="ei">Selecione uma parede na planta.</div><div class="elev" id="elev"></div>
-<div class="leg"><span><i style="background:var(--bloco)"></i>inteiro</span><span><i style="background:var(--meio)"></i>meio</span><span><i style="background:var(--esp)"></i>amarração (L/T)</span><span><i style="background:var(--can)"></i>canaleta (cinta, verga, contraverga)</span><span><i style="background:var(--corte)"></i>corte/compensador</span><span><i style="background:#8F8A80"></i>enchimento de argamassa (< 5 cm)</span><span><i style="background:var(--dim);opacity:.25"></i>parede que cruza</span><span><i style="background:transparent;border-style:dashed"></i>vão</span></div>
+<div class="leg"><span><i style="background:var(--bloco)"></i>inteiro</span><span><i style="background:var(--meio)"></i>meio</span><span><i style="background:var(--esp)"></i>amarração (L/T)</span><span><i style="background:var(--can)"></i>canaleta (cinta, verga, contraverga)</span><span><i style="background:var(--corte)"></i>corte/compensador</span><span><i style="background:var(--arg)"></i>enchimento de argamassa (< 5 cm)</span><span><i style="background:var(--dim);opacity:.25"></i>parede que cruza</span><span><i style="background:transparent;border-style:dashed"></i>vão</span></div>
 </div></div>
 <div class="card pad" style="margin-top:12px"><h2 id="rt"></h2><table><thead><tr><th>Item</th><th class="n">Família 29</th><th class="n">Família 39</th></tr></thead><tbody id="rb"></tbody></table></div>
 </div>
 <script>
 const D=__DADOS__;let fam="39",sel=null;
-const COR={inteiro:"var(--bloco)",meio:"var(--meio)",especial:"var(--esp)",J:"var(--can)",U:"var(--can)",corte:"var(--corte)",enchimento:"#8F8A80"};
+const COR={inteiro:"var(--bloco)",meio:"var(--meio)",especial:"var(--esp)",J:"var(--can)",U:"var(--can)",corte:"var(--corte)",enchimento:"var(--arg)"};
 const f0=n=>n==null?"—":n.toLocaleString("pt-BR",{maximumFractionDigits:1});
 function planta(){
  const [x,y,w,h]=D.caixa,NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox",`${x} ${y} ${w} ${h}`);

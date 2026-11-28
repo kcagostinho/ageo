@@ -492,6 +492,8 @@ function atualizar(){
   F.eleM.forEach(me=>{me.visible=!!S.filt[me.userData.sys];me.material.transparent=abaixo;me.material.opacity=abaixo?0.25:1});
   F.pecas.forEach(me=>{const u=me.userData;me.visible=blocos&&S.filt[u.tipoParede]!==false&&S.filt[u.fachada?"ext":"int"];
    const apagado=S.filt.cintas&&u.cat==="blo";me.material.transparent=abaixo||apagado;me.material.opacity=abaixo?0.12:(apagado?0.1:1);me.material.depthWrite=!(abaixo||apagado)});
+  F.juntaM.forEach(me=>{const u=me.userData;me.visible=blocos&&!S.filt.cintas&&S.filt[u.tipoParede]!==false&&S.filt[u.fachada?"ext":"int"];
+   me.material.transparent=abaixo;me.material.opacity=abaixo?0.12:1;me.material.depthWrite=!abaixo});
   F.grauteM.forEach(me=>{me.visible=blocos&&S.filt.graute&&S.filt.estrutural});
   F.esq.forEach(me=>{me.visible=S.filt.esq&&S.modo!=="ambientes"&&!inst});
   F.escM.forEach(me=>{me.visible=S.filt.esc});

@@ -2,11 +2,11 @@
 
 > **Objetivo:** transformar as paredes do projeto num modelo paramétrico (cada parede um objeto, com espessura, altura, encontros e vãos) e, a partir dele, contar **bloco inteiro, meio bloco, blocos de amarração, canaletas U/J e compensadores**, mais argamassa, graute, aço, telas e revestimentos ("massa"). A planilha final deve ter **todos os parâmetros de precificação** editáveis.
 
-Status em 27/11/2026:
+Status em 28/11/2026:
 - **B1 (modelo de paredes) feita:** `leitor/leitor/paredes.py`, aba Paredes e página `paredes.html`.
 - **B2 (paginação) feita:** `leitor/leitor/paginacao.py`, abas Paginação e Paginação por parede, página `paginacao.html`, com comparação das famílias 29 e 39.
 - **Família escolhida: 39** (27/11/2026).
-- **Amarração revisada (27/11/2026).** A paginação tinha 7.845 juntas a prumo (29%): toda fiada começava no mesmo ponto quando a ponta era T, vão ou bloco especial. Agora cada trecho escolhe a arrumação (inteiro ou meio no início, sobra numa ou noutra ponta, compensador se preciso), o bloco T e as pontas de verga se deslocam até 20 cm, e a conferência dá **0 juntas a prumo** em 25.303 juntas.
+- **Amarração revisada (27/11/2026).** A paginação tinha 7.845 juntas a prumo (29%): toda fiada começava no mesmo ponto quando a ponta era T, vão ou bloco especial. Agora cada trecho escolhe a arrumação (inteiro ou meio no início, sobra numa ou noutra ponta, compensador se preciso), o bloco T e as pontas de verga se deslocam até 20 cm, e a conferência dá **0 juntas a prumo** em 25.303 juntas (substituída pela grade modular de 28/11, abaixo).
 - **B3 (insumos) feita:** `leitor/leitor/insumos.py` e aba "Insumos (B3)". Cada linha é base medida × coeficiente × (1 + perda), com coeficiente e perda editáveis.
 - **B4 (preço) feita:** `leitor/leitor/orcamento.py`, `sinapi.py`, `cub.py` e as abas "Orçamento (B4)", "Preços (B4)" e "Custo por pavimento (B4)".
   - SINAPI baixado da Caixa (SP, 10/2026, sem desoneração) e CUB do SindusCon-SP (R8-N, 10/2026).
@@ -23,28 +23,39 @@ Status em 27/11/2026:
   - corte mínimo de 5 cm. Sobra menor vira enchimento de argamassa (46 por andar), e ponta de verga ou bloco especial a menos de 5 cm de outra peça encosta nela;
   - pilares do subsolo e do térreo com o tamanho desenhado; antes alguns colapsavam para comprimento zero;
   - trecho de parede sobre a porta de correr alinhado com a parede vizinha.
+- **Paginação refeita em grade modular (28/11/2026)**, a partir da foto do 3D com blocos de corte espalhados pela fachada:
+  - causa: vergas, contravergas e encontros em T entravam como "obstáculos" que partiam a fiada; cada pedaço ganhava um corte (até canaleta de 5 cm), e a fiada de cima herdava o desencontro;
+  - agora cada fiada corre numa grade (juntas a cada bloco), defasada meio bloco da fiada de baixo. A sobra fora do módulo vira **um corte encostado** no que interrompe a fiada (ombreira, canto, encontro), em coluna, nunca solto no meio do pano;
+  - vergas e contravergas não mudam a grade: os blocos da fiada que caem no vão + transpasse (≥ 30 cm, até a junta seguinte) viram canaleta U;
+  - encontro em T entre estruturais com **amarração direta** (NBR 16868): fiadas ímpares com o 14×19×54 centrado na parede que passa; fiadas pares com a parede que chega entrando na outra até a face oposta, com o 14×19×34 na ponta. Junto a vão ou verga, grampo/tela;
+  - sobra menor que 5 cm vai para as juntas do trecho, até 3 mm por junta (NBR 16868-2: junta de 10 ± 3 mm); só entre peças fixas vira enchimento de argamassa;
+  - entre arrumações empatadas, a que mantém as juntas na grade do bloco especial vizinho (senão a fiada de cima não fecha sem corte);
+  - corte de canaleta deixou de contar também como "bloco para corte" (era contado duas vezes);
+  - resultado por pavimento-tipo (fam. 39): cortes 771 → 659 (trecho corrido 292 → 206), meio bloco 213 → 55, 0 juntas a prumo; conferência bloco a bloco sem sobreposição, lacuna ou corte < 5 cm;
+  - na obra: blocos para cortes 3.855 → 3.225; bloco 34 de 378 para 714 e bloco 54 de 210 para 252 (amarração direta nos T); B4 de R$ 500.388 para R$ 497.049 (−R$ 3.339);
+  - no 3D (colorir por blocos): corte em verde-azulado (o preto parecia buraco) e argamassa atrás dos blocos (as juntas deixavam ver o interior, o graute azul e o fundo).
 - Correção junto com a B4: 19 trechos curtos do muro inclinado do térreo entravam como fachada (cerca de 22 m² de pintura). Agora são muro.
 
 ### Resultado da B4 (SINAPI 10/2026 SP, sem desoneração, sem BDI)
 
 | Grupo | Custo direto |
 |---|---|
-| Alvenaria estrutural (blocos, argamassa, mão de obra) | R$ 139.313 |
-| Alvenaria de vedação (blocos, argamassa, tela, mão de obra, encunhamento) | R$ 79.627 |
-| Graute | R$ 31.049 |
-| Armação | R$ 27.368 |
+| Alvenaria estrutural (blocos, argamassa, mão de obra) | R$ 134.369 |
+| Alvenaria de vedação (blocos, argamassa, tela, mão de obra, encunhamento) | R$ 79.078 |
+| Graute | R$ 31.862 |
+| Armação | R$ 28.710 |
 | Revestimento interno (fundo preparador, gesso, chapisco + emboço + cerâmica) | R$ 181.206 |
 | Revestimento externo (selador + textura: fachada, varandas, platibanda) | R$ 41.825 |
-| **Total** | **R$ 500.388** |
+| **Total** | **R$ 497.049** |
 
-- Por pavimento-tipo: de R$ 94,9 mil a R$ 95,9 mil (varia com o fbk). Térreo: R$ 19,7 mil (só revestimentos). Cobertura: R$ 3,9 mil (platibanda).
-- R$ 376/m² sobre 1.329 m² acima do subsolo = 15,3% do custo do prédio pelo CUB R8-N (R$ 2.245,68/m² × 1.458 m²).
+- Por pavimento-tipo: de R$ 94,2 mil a R$ 95,2 mil (varia com o fbk). Térreo: R$ 19,7 mil (só revestimentos). Cobertura: R$ 3,9 mil (platibanda).
+- R$ 374/m² sobre 1.329 m² acima do subsolo = 15,2% do custo do prédio pelo CUB R8-N (R$ 2.245,68/m² × 1.458 m²).
 - Maiores itens:
   - gesso das paredes: R$ 59 mil;
-  - bloco 14×19×39: R$ 53 mil;
+  - bloco 14×19×39: R$ 52 mil;
   - mão de obra da alvenaria estrutural: R$ 43 mil;
   - mão de obra da vedação: R$ 37 mil.
-- Os 3.855 blocos para cortes custam R$ 18,9 mil (4% da B4). Modular portas e janelas reduz esse valor.
+- Os 3.225 blocos para cortes custam R$ 15,8 mil (3% da B4). Modular portas e janelas reduz esse valor.
 - Premissas a confirmar (todas editáveis na aba Preços (B4)):
   - fbk 8/8/6/4,5/4,5 MPa do 1º ao 5º pavimento;
   - fgk 20 MPa;
@@ -59,13 +70,13 @@ Status em 27/11/2026:
 
 | Insumo | Quantidade (com perdas) |
 |---|---|
-| Bloco 14×19×39 / meio / 34 / 54 | 10.810 / 1.119 / 378 / 210 un |
-| Canaleta J / U (14 cm) | 1.035 / 1.581 un (+ meias) |
-| Blocos para cortes/compensadores | 3.855 un (cai muito com portas/janelas moduladas) |
-| Bloco 9×19×39 / meio / canaleta | 9.387 / 1.659 / 252 un |
+| Bloco 14×19×39 / meio / 34 / 54 | 10.553 / 289 / 714 / 252 un |
+| Canaleta J / U (14 cm) | 1.008 / 1.638 un (+ meias) |
+| Blocos para cortes/compensadores | 3.225 un (cai muito com portas/janelas moduladas) |
+| Bloco 9×19×39 / meio / canaleta | 9.445 / 1.244 / 284 un |
 | Argamassa de assentamento (estrutural + vedação) | 5,96 + 3,75 m³ |
-| Graute (cintas, vergas/contravergas, pontos verticais, vedação) | 7,83 + 6,56 + 13,76 + 0,82 m³ |
-| Aço (Ø10 cintas, Ø8 vergas, Ø10 verticais, Ø6,3 vedação) | 715 + 384 + 753 + 54 kg |
+| Graute (cintas, vergas/contravergas, pontos verticais, vedação) | 7,83 + 7,27 + 13,76 + 0,89 m³ |
+| Aço (Ø10 cintas, Ø8 vergas, Ø10 verticais, Ø6,3 vedação) | 715 + 425 + 753 + 58 kg |
 | Telas vedação × estrutural / encunhamento | 660 un / 417 m |
 | Fundo preparador / gesso paredes / gesso tetos | 3.814 / 2.713 / 1.100 m² |
 | Cerâmica banheiros (até o teto) / cozinhas (1,50 m) | 370 / 327 m² (premissa) |
@@ -75,11 +86,11 @@ Status em 27/11/2026:
 
 | | Família 29 | Família 39 |
 |---|---|---|
-| Peças estruturais (inteiro + meio + especiais + canaletas) | 4.027 (16,5/m²) | 3.046 (12,5/m²) |
-| Linhas estruturais que fecham no módulo | 3 de 14 | 8 de 14 |
-| Cortes em trecho corrido / junto a vão | 283 / 499 | 242 / 512 |
+| Peças estruturais (inteiro + meio + especiais + canaletas) | 3.809 | 2.768 |
+| Linhas de parede que fecham no módulo (de 45) | 12 | 17 |
+| Cortes em trecho corrido / junto a vão | 242 / 384 | 206 / 453 |
 
-A família 39 encaixa melhor nesta arquitetura e usa 24% menos peças. Nas duas famílias, a maior parte dos cortes vem da largura e da posição de portas e janelas fora do módulo: compatibilizar isso com o arquiteto elimina a maioria deles.
+A família 39 encaixa melhor nesta arquitetura e usa 27% menos peças. Nas duas famílias, a maior parte dos cortes vem da largura e da posição de portas e janelas fora do módulo: compatibilizar isso com o arquiteto elimina a maioria deles.
 
 ---
 

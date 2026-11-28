@@ -84,8 +84,8 @@ LINHAS = [
     (G_E, "Meia canaleta J 14×19×19", "un", ("B3", "Meia canaleta J 14×19×19", "com"), "MJ14", "pc:meia canaleta J 14×19×19", ""),
     (G_E, "Canaleta U 14×19×39", "un", ("B3", "Canaleta U 14×19×39", "com"), "U14", "pc:canaleta U 14×19×39", ""),
     (G_E, "Meia canaleta U 14×19×19", "un", ("B3", "Meia canaleta U 14×19×19", "com"), "MU14", "pc:meia canaleta U 14×19×19", ""),
-    (G_E, "Blocos para cortes/compensadores", "un", ("B3", "Blocos para cortes/compensadores", "com"), "B14", "pc:cortes (peças)",
-     "Inclui os cortes das paredes de vedação (contados como bloco 14)"),
+    (G_E, "Blocos para cortes/compensadores", "un", ("B3", "Blocos para cortes/compensadores", "com"), "B14", "pc:blocos para cortes (peças)",
+     "Inclui os cortes das paredes de vedação (contados como bloco 14); corte de canaleta já entra como canaleta"),
     (G_E, "Argamassa de assentamento", "m³", ("B3", "Argamassa — alvenaria estrutural", "com"), "ARG_E", "area:estrutural", ""),
     (G_E, "Mão de obra de assentamento", "m²", ("calc", "area_estrutural"), "MO_E", "area:estrutural", "Área líquida (sem vãos)"),
     (G_V, "Bloco 9×19×39", "un", ("B3", "Bloco 9×19×39", "com"), "B9", "pc:9×19×39", ""),
@@ -237,7 +237,7 @@ def direcionadores(dados: dict, familia: str, det: list, fator_pav: dict) -> dic
         tv = sum(vao_larg(s) for s in segs)
         f = fator_pav.get(vpav[L["vista"]], 1.0) if L["tipo"] == "estrutural" else 1.0
         c = L["contagem"]
-        vals = {k: v for k, v in c.items() if k.startswith(("14×", "9×", "canaleta", "meia canaleta")) or k == "cortes (peças)"}
+        vals = {k: v for k, v in c.items() if k.startswith(("14×", "9×", "canaleta", "meia canaleta")) or k == "blocos para cortes (peças)"}
         vg = {"vg_est": c.get("vergas estrutural (m)", 0) + c.get("contravergas estrutural (m)", 0),
               "vg_ved": c.get("vergas vedação (m)", 0) + c.get("contravergas vedação (m)", 0)}
         for s in segs:

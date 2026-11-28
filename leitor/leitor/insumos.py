@@ -177,7 +177,7 @@ def calcular(dados: dict, familia: str = "39") -> dict:
         (est, f"Meia canaleta J 14×19×{Pp // 2 - 1}", "un", "paginação", g(f"meia canaleta J 14×19×{Pp // 2 - 1}"), "un", 1, "", P["perda_canaleta"], ""),
         (est, f"Canaleta U 14×19×{Pp - 1}", "un", "paginação", g(f"canaleta U 14×19×{Pp - 1}"), "un", 1, "", P["perda_canaleta"], "Cinta interna, vergas, contravergas"),
         (est, f"Meia canaleta U 14×19×{Pp // 2 - 1}", "un", "paginação", g(f"meia canaleta U 14×19×{Pp // 2 - 1}"), "un", 1, "", P["perda_canaleta"], ""),
-        (est, "Blocos para cortes/compensadores", "un", "cortes na paginação", g("cortes (peças)"), "peças", 1, "bloco/peça", 0,
+        (est, "Blocos para cortes/compensadores", "un", "cortes de bloco na paginação", g("blocos para cortes (peças)"), "peças", 1, "bloco/peça", 0,
          "Cai muito se portas/janelas forem moduladas"),
         ("Vedação 9 cm", f"Bloco {VEDACAO['inteiro']}", "un", "paginação", g(VEDACAO["inteiro"]), "un", 1, "", P["perda_bloco"], ""),
         ("Vedação 9 cm", f"Meio bloco {VEDACAO['meio']}", "un", "paginação", g(VEDACAO["meio"]), "un", 1, "", P["perda_bloco"], ""),
