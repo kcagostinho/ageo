@@ -22,6 +22,12 @@ const FORMA_ELE={tomada_baixa:{cor:0xF4F1EA,s:[0.09,0.07,0.09]},tomada_media:{co
  interruptor:{cor:0xFFFFFF,s:[0.09,0.09,0.09]},sensor:{cor:0xD8D3C7,s:[0.10,0.08,0.10]},arandela:{cor:0xF7E3A1,s:[0.16,0.12,0.16]},
  luminaria:{cor:0xFFF1BF,s:[0.30,0.04,0.30],dy:-0.095,disco:true},quadro:{cor:0x8A9099,s:[0.28,0.42,0.28]},medicao:{cor:0x5F6670,s:[0.30,0.50,0.30]},
  entrada:{cor:0x3A3F46,s:[0.30,0.60,0.30]},cx:{cor:0x9AA0A6,s:[0.12,0.12,0.12]},forca:{cor:0xE08A1E,s:[0.12,0.12,0.12]}};
+const COR_INC=0xD32F2F,COR_ROTA=0x2E9D4F;
+const FORMA_INC={extintor:{cor:0xD32F2F,cil:true,sys:"extintores"},abrigo:{cor:0x8B1A1A,op:0.35,sys:"extintores"},
+ luminaria_teto:{cor:0xFFF4C2,sys:"iluminacao"},luminaria_parede:{cor:0xFFF4C2,sys:"iluminacao"},
+ placa_verde:{cor:0x1B8F3A,sys:"sinalizacao"},placa_vermelho:{cor:0xD32F2F,sys:"sinalizacao"},placa_proibicao:{cor:0xF2F2F2,sys:"sinalizacao"},
+ piso:{cor:0xF2C200,sys:"extintores",sub:{cor:0xD32F2F,k:0.7}},pcf:{cor:0xC62828,op:0.55,sys:"pcf"}};
+const NOME_INC={extintor:"Extintor de pó ABC 6 kg",abrigo:"Abrigo metálico do extintor",luminaria:"Luminária de emergência 70 lm",placa:"Placa de sinalização",pcf:"Porta corta-fogo"};
 const NOME_ELE={tomada_baixa:"Tomada baixa",tomada_media:"Tomada média",tomada_alta:"Tomada alta / ponto 2,20 m",interruptor:"Interruptor",sensor:"Sensor de presença",
  arandela:"Arandela",luminaria:"Luminária de teto",quadro:"Quadro de distribuição",medicao:"Caixa de medição",entrada:"Entrada de serviço",cx:"Caixa de passagem",forca:"Ponto de força"};
 const tipoPecaG=c=>{const d=((D.hid&&D.hid.cod[String(c).padStart(2,"0")])||"").toUpperCase();
@@ -219,6 +225,26 @@ D.andares.forEach((A,ia)=>{
    arr.forEach((p,i)=>{M.compose(new THREE.Vector3(p[0],p[1]+(f.dy||0),p[2]),new THREE.Quaternion(),new THREE.Vector3(...f.s));me.setMatrixAt(i,M)});
    me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"elep",arr,A,sys:"pontos"};me.visible=false;g.add(me);eleM.push(me);pick.push(me)});
  }
+ // incêndio: extintores (cilindro vermelho), abrigos, luminárias de emergência, placas, sinalização de piso,
+ // portas corta-fogo e rotas de fuga no piso; ângulo = normal da face da parede (no plano x, z do three.js)
+ const incM=[];
+ if(A.inc){const M=new THREE.Matrix4(),Yv=new THREE.Vector3(0,1,0),grp={};
+  A.inc.p.forEach(p=>{(grp[p[0]]=grp[p[0]]||[]).push(p)});
+  Object.entries(grp).forEach(([k,arr])=>{const tp=D.inc.tipos[k],f=FORMA_INC[tp];
+   const sub=f.sub?[f,f.sub]:[f];
+   sub.forEach((ff,si)=>{const me=new THREE.InstancedMesh(ff.cil?DISCO:CUBO,mat({color:ff.cor,...(ff.op?{transparent:true,opacity:ff.op,depthWrite:false}:{})}),arr.length);
+    arr.forEach((p,i)=>{const [,x,h,z,ang,w,hh,dd]=p,q=new THREE.Quaternion().setFromAxisAngle(Yv,-ang);
+     const esc=ff.cil?new THREE.Vector3(w,hh,dd):(tp==="piso"?new THREE.Vector3(w*(ff.k||1),dd*(si?1.5:1),hh*(ff.k||1)):new THREE.Vector3(dd,hh,w));
+     M.compose(new THREE.Vector3(x,h+(si&&tp==="piso"?0.001:0),z),q,esc);me.setMatrixAt(i,M)});
+    me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"inc",arr,A,sys:f.sys};me.visible=false;g.add(me);incM.push(me);pick.push(me)})});
+  if(A.inc.r.length){const tri=new THREE.BufferGeometry();tri.setAttribute("position",new THREE.Float32BufferAttribute([0.5,0,0,-0.5,0,0.5,-0.5,0,-0.5],3));tri.computeVertexNormals();
+   const seg=new THREE.InstancedMesh(CUBO,mat({color:COR_ROTA}),A.inc.r.length),pt=new THREE.InstancedMesh(tri,mat({color:COR_ROTA}),A.inc.r.length);
+   A.inc.r.forEach(([x0,z0,x1,z1,fin],i)=>{const a=new THREE.Vector3(x0,0.012,z0),b=new THREE.Vector3(x1,0.012,z1),dv=b.clone().sub(a),L=Math.max(dv.length(),0.05),u=dv.clone().normalize(),lw=fin?0.16:0.10;
+    const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),u),ponta=Math.min(0.28,L*0.45);
+    M.compose(a.clone().add(b).multiplyScalar(0.5).sub(u.clone().multiplyScalar(ponta/2)),q,new THREE.Vector3(Math.max(L-ponta,0.04),0.008,lw));seg.setMatrixAt(i,M);
+    M.compose(b.clone().sub(u.clone().multiplyScalar(ponta/2)).add(new THREE.Vector3(0,0.006,0)),q,new THREE.Vector3(ponta,1,lw*2.4));pt.setMatrixAt(i,M)});
+   [seg,pt].forEach(me=>{me.instanceMatrix.needsUpdate=true;me.computeBoundingSphere();me.userData={tipo:"rota",A,sys:"rotas"};me.visible=false;g.add(me);incM.push(me)})}
+ }
  // cobertura: telhados (fibrocimento i=10%), calhas, laje e reservatórios da caixa d'água
  if(A.cob){
   const listras=()=>{const cv=document.createElement("canvas");cv.width=64;cv.height=8;const c=cv.getContext("2d");c.fillStyle="#D3D0C8";c.fillRect(0,0,64,8);
@@ -236,6 +262,6 @@ D.andares.forEach((A,ia)=>{
    corp.position.set(x,A.cob.z_laje_res+A.cob.h_res/2,z);corp.userData.cobv=true;g.add(corp);
    const tampa=new THREE.Mesh(new THREE.SphereGeometry(r*0.94,28,8,0,Math.PI*2,0,Math.PI/2),mat({color:0x2F6DB5}));tampa.scale.y=0.22;tampa.position.set(x,A.cob.z_laje_res+A.cob.h_res,z);tampa.userData.cobv=true;g.add(tampa)});
  }
- andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,rotulos:null});
+ andares.push({g,A,mats,ambs,paredes,pecas,juntaM,grauteM,esq,escM,hidM,eleM,incM,rotulos:null});
 });
 

@@ -222,6 +222,10 @@ def checar(dados: dict) -> list[tuple[str, str, str, bool]]:
     if ele:
         from .eletrica import conferir as conferir_ele
         out += conferir_ele(ele, dados)
+    inc = dados.get("incendio")
+    if inc:
+        from .incendio import conferir as conferir_inc
+        out += conferir_inc(inc, dados)
     return out
 
 

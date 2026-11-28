@@ -243,6 +243,39 @@ def montar(dados: dict) -> dict:
                    "pontos": r3["pontos"], "diams": r3["diams"], "tipos": r3["tipos"], "pdf": ele.get("pdf"),
                    "tot": {k: _r(v, 2) for k, v in tot.items()}, "tab": {k: _r(v, 2) for k, v in tab.items()},
                    "orc": o and {"total": o["total"], "grupos": o["grupos"], "mes": o["mes"]}}
+    # incêndio: peças já em coordenadas do modelo (m, origem no centro do elevador) e altura acima do piso do andar
+    inc = dados.get("incendio")
+    inc_out, inc_por_pav = None, {}
+    if inc:
+        TIPOS_INC = ["extintor", "abrigo", "luminaria_teto", "luminaria_parede", "placa_verde", "placa_vermelho", "placa_proibicao",
+                     "piso", "pcf"]
+        info = []
+        for pav, ps in inc["pecas"].items():
+            pp, rr = [], []
+            for p in ps:
+                if p["tipo"] == "rota":
+                    rr.append([_r(p["a"][0], 2), _r(p["a"][1], 2), _r(p["b"][0], 2), _r(p["b"][1], 2), 1 if p["cod"].startswith("saída") else 0])
+                    continue
+                if p["tipo"] == "placa":
+                    k = "piso" if p["cod"] == "E12" else {"verde": "placa_verde", "vermelho": "placa_vermelho"}.get(p.get("cor"), "placa_proibicao")
+                elif p["tipo"] == "luminaria":
+                    k = "luminaria_teto" if p["montagem"] == "teto" else "luminaria_parede"
+                else:
+                    k = p["tipo"]
+                info.append([pav, p["tipo"], p.get("cod"), p.get("nome") or "", p.get("ambiente") or "", p.get("nota") or "", p.get("montagem") or "",
+                             _r(p["h"], 2), p.get("tamanho") or ""])
+                w, hh, dd = p["dim"]
+                pp.append([TIPOS_INC.index(k), _r(p["xy"][0], 3), _r(p["h"], 3), _r(p["xy"][1], 3), _r(p.get("ang") or 0.0, 3),
+                           _r(w, 3), _r(hh, 3), _r(dd, 3), len(info) - 1])
+            inc_por_pav[pav] = {"p": pp, "r": rr}
+        o = inc.get("orcamento")
+        cont = Counter()
+        for ps in inc["pecas"].values():
+            for p in ps:
+                cont[p["cod"] if p["tipo"] == "placa" else p["tipo"]] += 1
+        inc_out = {"tipos": TIPOS_INC, "info": info, "leg": inc.get("legenda") or {}, "cont": dict(cont), "pdf": inc.get("documento"),
+                   "quadros": {k: v for k, v in (inc.get("quadros") or {}).items() if k != "endereco"},
+                   "orc": o and {"total": o["total"], "grupos": o["grupos"], "mes": o["mes"]}}
     andares = []
     esc_vista = {e["vista"]: e for e in dados.get("escadas", [])}
     pegada_ant = None                                  # projeção da escada do andar de baixo (furo nesta laje)
@@ -440,7 +473,7 @@ def montar(dados: dict) -> dict:
             ele_andar = {"t": [[r2(a), r2(c - zz), r2(b), r2(d), r2(f - zz), r2(e), dm, i] for a, b, c, d, e, f, dm, i in ep["t"]],
                          "p": [[r2(a), r2(c - zz), r2(b), k, i] for a, b, c, k, i in ep["p"]]}
         andares.append({"id": v["id"], "nome": v["titulo"], "ordem": ordem, "z": _r(z[v["titulo"]], 2), "pd": pdv, "pag": pag, "hid": hid_andar,
-                        "ele": ele_andar,
+                        "ele": ele_andar, "inc": inc_por_pav.get(v["titulo"]),
                         "ambientes": amb_out, "paredes": par_out, "laje": laje_out, "escada": escada_out,
                         "resumo": [[k, val.replace(",", "X").replace(".", ",").replace("X", ".")] for k, val in resumo]})
 
@@ -539,7 +572,7 @@ def montar(dados: dict) -> dict:
                  "areas": {k: _r(v, 2) for k, v in orc["areas"].items()},
                  "cub": cub and {"padrao": cub["padrao"], "mes": cub["mes"], "valor": cub["valor"], "ref": _r(cub["custo_ref"], 2)}}
     return {"obra": dados["obra"], "doc": dados["documento"], "gerado": dados["gerado_em"], "andares": andares, "resumoObra": obra,
-            "orc": orc3d, "hid": hid_out, "ele": ele_out}
+            "orc": orc3d, "hid": hid_out, "ele": ele_out, "inc": inc_out}
 
 
 WEB = Path(__file__).parent / "web"
@@ -551,12 +584,12 @@ def _fmt(v, n=0):
 
 def _pranchas(nome):
     import re
-    m = re.search(r"(\d+)_a_(\d+)", nome or "")
+    m = re.search(r"(\d+)_(?:a|-)_(\d+)", nome or "")
     return f"{m.group(1)} a {m.group(2)}" if m else None
 
 
 # grupos da conferência -> disciplina (cor do material)
-DISC_CONF = {"Água fria": "var(--m-af)", "Esgoto": "var(--m-es)", "Elétrica": "var(--m-ele)", "Geometria": "var(--m-cinza)", "Pavimentos repetidos": "var(--m-cinza)",
+DISC_CONF = {"Água fria": "var(--m-af)", "Esgoto": "var(--m-es)", "Elétrica": "var(--m-ele)", "Incêndio": "var(--m-inc)", "Geometria": "var(--m-cinza)", "Pavimentos repetidos": "var(--m-cinza)",
              "Paginação": "var(--m-cinza)"}
 COR_GRUPO = [("estrutural", "var(--m-est)", "Alvenaria estrutural"), ("vedação", "var(--m-ved)", "Vedação"),
              ("graute", "var(--m-conc)", "Graute e armação"), ("armação", "var(--m-conc)", "Graute e armação"),
@@ -594,12 +627,15 @@ def painel(dados: dict, conf: list) -> dict:
     ele = dados.get("eletrica")
     o_el = (ele or {}).get("orcamento")
     t_el = (o_el or {}).get("total", 0)
-    total = t_b4 + t_af + t_es + t_el
+    inc = dados.get("incendio")
+    o_in = (inc or {}).get("orcamento")
+    t_in = (o_in or {}).get("total", 0)
+    total = t_b4 + t_af + t_es + t_el + t_in
     ins = dados.get("insumos") or {}
     q_ins = lambda L: L[4] * L[6] * (1 + L[8])
     blocos = sum(q_ins(L) for L in ins.get("linhas", []) if L[1].startswith(("Bloco 14", "Bloco 9")))
     n_ok = sum(1 for c in conf_l if c[4])
-    feitas = [x for x, v in (("parte cinza", t_b4), ("hidráulica", t_af + t_es), ("elétrica", t_el)) if v]
+    feitas = [x for x, v in (("parte cinza", t_b4), ("hidráulica", t_af + t_es), ("elétrica", t_el), ("incêndio", t_in)) if v]
     kpis = [["Custo medido", "R$ " + _fmt(total), (", ".join(feitas[:-1]) + " e " + feitas[-1]) if len(feitas) > 1 else "".join(feitas)],
             ["Por m² construído", "R$ " + _fmt(total / area, 2) if area else "—", f"{_fmt(area, 2)} m²"]]
     cub = (orc or {}).get("cub")
@@ -627,7 +663,13 @@ def painel(dados: dict, conf: list) -> dict:
         n_qd = sum(1 for r in ele["plantas"] for p in r["pontos"] if p["tipo"] == "quadro" and (p.get("nome") or "").startswith("QD"))
         disc.append({"n": "Elétrica", "cor": "var(--m-ele)", "orc": t_el or None, "conf": conta("var(--m-ele)"),
                      "lido": f"{_fmt(n_pts)} pontos · {_fmt(m_el)} m de eletroduto · {n_qd} quadros"})
-    disc += [{"n": "Incêndio", "cor": "var(--m-inc)", "na": True, "lido": "próximo"}]
+    if inc:
+        cn = Counter(p["tipo"] for ps in inc["pecas"].values() for p in ps)
+        disc.append({"n": "Incêndio", "cor": "var(--m-inc)", "orc": t_in or None, "conf": conta("var(--m-inc)"),
+                     "lido": f"{cn.get('extintor', 0)} extintores · {cn.get('luminaria', 0)} luminárias · {cn.get('placa', 0)} placas · "
+                             f"{len(inc.get('pcf') or {})} portas corta-fogo"})
+    else:
+        disc += [{"n": "Incêndio", "cor": "var(--m-inc)", "na": True, "lido": "não recebido"}]
     if not ele:
         disc.append({"n": "Elétrica", "cor": "var(--m-ele)", "na": True, "lido": "sem projeto"})
     # pontos para os projetistas
@@ -733,6 +775,18 @@ def painel(dados: dict, conf: list) -> dict:
                 m_ = cont.get(chave, 0)
             linhas_el.append([nome, "un", m_, ql(*rx), 0])
         quant.append(["Elétrica", "var(--m-ele)", linhas_el])
+    if inc:
+        from .incendio import PLACAS
+        cn = Counter()
+        for ps in inc["pecas"].values():
+            for p in ps:
+                cn[p["cod"] if p["tipo"] == "placa" else p["tipo"]] += 1
+        leg = inc.get("legenda") or {}
+        linhas_in = [["Extintor pó ABC 6 kg", "un", cn.get("extintor", 0), leg.get("extintor"), 0],
+                     ["Luminária de emergência 70 lm", "un", cn.get("luminaria", 0), leg.get("luminaria"), 0]]
+        linhas_in += [[f"Placa {k} · {PLACAS[k][0]}", "un", cn.get(k, 0), leg.get(k), 0] for k in PLACAS if cn.get(k) or leg.get(k)]
+        linhas_in.append(["Porta corta-fogo 0,80 × 2,10 m", "un", len(inc.get("pcf") or {}), None, 0])
+        quant.append(["Incêndio", "var(--m-inc)", linhas_in])
     # orçamento por etapa (01 parte cinza, 02 instalações hidráulicas, ...)
     orc_out = None
     if orc:
@@ -772,7 +826,17 @@ def painel(dados: dict, conf: list) -> dict:
                 subs_e.append({"cod": f"{cod}.{len(subs_e) + 1}", "n": g, "total": round(sum(L["custo"] for L in o_el["linhas"] if L["grupo"] == g), 2),
                                "cor": "var(--m-ele)", "leg": "Elétrica", "itens": itens})
             etapas.append({"cod": cod, "n": "Instalações elétricas", "total": round(t_el, 2), "subs": subs_e})
-        etapas += [{"cod": f"{len(etapas) + 1:02d}", "n": "Instalações de incêndio", "st": "a ler"}]
+        if o_in:
+            cod = f"{len(etapas) + 1:02d}"
+            subs_i = []
+            for g in dict.fromkeys(L["grupo"] for L in o_in["linhas"]):
+                itens = [[L["item"], L["un"], round(L["qtd"], 3), round(L["preco"], 2), round(L["custo"], 2), str(L.get("sinapi") or "")]
+                         for L in o_in["linhas"] if L["grupo"] == g]
+                subs_i.append({"cod": f"{cod}.{len(subs_i) + 1}", "n": g, "total": round(sum(L["custo"] for L in o_in["linhas"] if L["grupo"] == g), 2),
+                               "cor": "var(--m-inc)", "leg": "Incêndio", "itens": itens})
+            etapas.append({"cod": cod, "n": "Instalações de incêndio", "total": round(t_in, 2), "subs": subs_i})
+        else:
+            etapas += [{"cod": f"{len(etapas) + 1:02d}", "n": "Instalações de incêndio", "st": "a ler" if not inc else "sem preço"}]
         if not o_el:
             etapas.append({"cod": f"{len(etapas) + 1:02d}", "n": "Instalações elétricas", "st": "sem projeto" if not ele else "sem preço"})
         orc_out = {"total": round(total, 2), "porm2": round(total / area, 2) if area else 0, "etapas": etapas,
@@ -786,7 +850,10 @@ def painel(dados: dict, conf: list) -> dict:
         docs.append(["Projeto sanitário", _pranchas(es.get("pdf")), es.get("pdf"), "lido", True])
     if ele:
         docs.append(["Projeto elétrico", _pranchas(ele.get("pdf")), ele.get("pdf"), "lido", True])
-    docs += [["Projeto de incêndio", None, None, "próximo", False]]
+    if inc:
+        docs.append(["Projeto de incêndio", _pranchas(inc.get("documento")), inc.get("documento"), "lido", True])
+    else:
+        docs += [["Projeto de incêndio", None, None, "não recebido", False]]
     if not ele:
         docs.append(["Projeto elétrico", None, None, "não recebido", False])
     tem_pag = bool(dados.get("paginacao", {}).get("vista_detalhe"))

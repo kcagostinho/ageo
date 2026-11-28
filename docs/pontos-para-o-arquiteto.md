@@ -80,3 +80,9 @@ No térreo, pilares de concreto e um trecho de parede mais grossa avançam cerca
   - Com piso de 28 cm, 2e + p dá 58,6 cm (com 0,16 m daria 60 cm).
   - A NBR 9077 pede 63 a 64 cm e espelho de 16 a 18 cm.
   - **Pergunta:** confirmar o dimensionamento da escada para a aprovação dos Bombeiros.
+- **Projeto de incêndio (28/11/2026) declara outro degrau.**
+  - As plantas de incêndio anotam L = 1,20 m, e = 0,17 m e p = 0,29 m (Blondel 63 cm), com os degraus numerados de 1 a 16.
+  - A arquitetura anota e = 0,16 m e p = 0,28 m, e os 2,75 m de piso a piso com 18 espelhos dão 15,3 cm.
+  - **Pergunta:** qual degrau vale? Os dois projetos precisam fechar o mesmo (espelho × número de espelhos = piso a piso).
+- **Guarda-corpo das varandas.** O projeto de incêndio anota h = 1,30 m (e a nota pede 1,30 m em áreas externas); a fachada da arquitetura mostra mureta de 0,60 m com gradil e corrimão até ~1,10 m.
+- **Guarda-corpo de 1,10 m no vão entre os lances** da escada (plantas de incêndio): não aparece na arquitetura.

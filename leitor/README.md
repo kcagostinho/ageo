@@ -7,7 +7,7 @@ Plano completo em [`../docs/plano-leitor-de-projetos.md`](../docs/plano-leitor-d
 pip install -r requirements.txt
 python medir.py caminho/projeto.pdf --obra "Nome da obra" --saida obras/<obra>/saida
 # com o projeto de água fria (isométricos de prumada + plantas):
-python medir.py caminho/projeto.pdf --obra "Nome da obra" --saida obras/<obra>/saida --agua-fria caminho/agua_fria.pdf --esgoto caminho/sanitario.pdf --eletrica caminho/eletrico.pdf
+python medir.py caminho/projeto.pdf --obra "Nome da obra" --saida obras/<obra>/saida --agua-fria caminho/agua_fria.pdf --esgoto caminho/sanitario.pdf --eletrica caminho/eletrico.pdf --incendio caminho/bombeiros.pdf
 ```
 
 Saídas em `--saida`:
@@ -174,6 +174,14 @@ Saídas em `--saida`:
       - cada ponto no cômodo do seu circuito e encostado numa parede, fora dos pontos de graute;
       - 3D sem peça solta.
     - **Preço:** quantidades da lista do projetista; o modelo reparte eletroduto entre laje e parede e caixas/tomadas por altura. Abas "Elétrica", "Elétrica - pontos", "Elétrica - eletrodutos", "Elétrica - quadros" e "Elétrica (orçamento)".
+
+24. **Incêndio** (`incendio.py`, `orcamento_inc.py`, `saida_incendio.py`, opção `--incendio`). Projeto técnico de medidas básicas: extintores, iluminação, sinalização e saídas de emergência. Detalhes em `../docs/plano-incendio.md`.
+    - **Plantas:** região de cada planta pelo título (plantas lado a lado cortadas no meio do caminho entre os títulos); registro sobre a arquitetura pelo núcleo (elevador, hall, escada), com a escala da planta-tipo; entre as translações mais votadas fica a que dá sentido às peças (S19 na porta da escada, P4 no elevador, luminárias dentro dos ambientes).
+    - **Peças** ancoradas no rótulo de cada símbolo: extintor (triângulo sobre "Pó ABC"), luminária (retângulo cheio sobre "70 LUMENS"), placas (círculo com o código S2, S3, S8, S12, S17, S19, P4, E5, E12, M1); rotas de fuga pelos traços cheios em fila, com o sentido pela forma da divisa.
+    - **Legenda, notas e quadros:** quantidade de cada item; alturas e distâncias das notas (alça do extintor a 1,60 m, placas a 1,80 m, extintor a cada 15 m…); classificação, áreas, altura, dimensionamento das saídas.
+    - **Modelo:** cada peça na face de parede mais próxima (sem os vãos de porta), no teto ou no piso, na altura das notas; placa de saída acima da porta da rota de fuga; S19 na folha da porta corta-fogo (a porta da arquitetura entre hall e escada).
+    - **Conferência:** legenda × plantas item a item; distância percorrida até um extintor e até uma placa (grade de 10 cm sobre as áreas comuns); luminárias por ambiente e espaçamento; sinalização de cada extintor, da porta corta-fogo, do elevador e da escada; escada, áreas e altura × arquitetura; tomadas das luminárias × projeto elétrico; enquadramento.
+    - **Preço:** peças das plantas; corrimãos e guarda-corpo da escada medidos no modelo. Abas "Incêndio", "Incêndio - peças" e "Incêndio (orçamento)".
 
 ## Limitações conhecidas
 

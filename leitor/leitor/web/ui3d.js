@@ -42,10 +42,21 @@ function resumoEle(){
  if(S.andar<0&&E.orc)h+=`<h3 style="margin-top:14px">Custo da elétrica (SINAPI ${esc(E.orc.mes)})</h3><div class="big">${brl(E.orc.total)}</div><table>`
   +Object.entries(E.orc.grupos).map(([g,v])=>`<tr><td class="k">${esc(g)}</td><td>${brl(v)}</td></tr>`).join("")+"</table><div class=\"mut\">Quantidades da lista do projetista.</div>";
  return h}
+function resumoInc(){
+ const I=D.inc,cont={},nm=S.andar<0?null:D.andares[S.andar].nome;
+ I.info.forEach(x=>{if(nm&&x[0]!==nm)return;const k=x[1]==="placa"?x[2]:x[1];cont[k]=(cont[k]||0)+1});
+ const NI={extintor:"Extintores pó ABC 6 kg",abrigo:"Abrigos metálicos",luminaria:"Luminárias de emergência 70 lm",pcf:"Portas corta-fogo"};
+ const ord=["extintor","abrigo","luminaria","pcf",...Object.keys(cont).filter(k=>!(k in NI)).sort()];
+ let h=`<h3 style="margin-top:${hidOn()||eleOn()?14:0}px">Incêndio · ${S.andar<0?"prédio":esc(nomeAndar(S.andar))}</h3><div class="big">${nf(cont.extintor||0,0)} extintor${(cont.extintor||0)===1?"":"es"} · ${nf(cont.luminaria||0,0)} luminária${(cont.luminaria||0)===1?"":"s"}</div>
+  <div class="mut">Peças lidas nas plantas do projeto de incêndio, na parede, no teto ou no piso, na altura das notas.</div><table>`
+  +ord.filter(k=>cont[k]).map(k=>`<tr><td class="k">${esc(NI[k]||("Placa "+k))}</td><td>${nf(cont[k],0)}${S.andar<0&&I.leg[k]!=null?` <span class="mut">· legenda ${nf(I.leg[k],0)}</span>`:""}</td></tr>`).join("")+"</table>";
+ if(S.andar<0&&I.orc)h+=`<h3 style="margin-top:14px">Custo do incêndio (SINAPI ${esc(I.orc.mes)})</h3><div class="big">${brl(I.orc.total)}</div><table>`
+  +Object.entries(I.orc.grupos).map(([g,v])=>`<tr><td class="k">${esc(g)}</td><td>${brl(v)}</td></tr>`).join("")+"</table>";
+ return h}
 function resumo(){
  let h;
  if(S.modo==="custo"&&D.orc)h=resumoCusto();
- else if(S.modo==="inst")h=(hidOn()?resumoHid():"")+(eleOn()?resumoEle():"");
+ else if(S.modo==="inst")h=(hidOn()?resumoHid():"")+(eleOn()?resumoEle():"")+(incOn()?resumoInc():"");
  else if(S.andar>=0){const A=D.andares[S.andar];h=`<h3>Resumo do pavimento</h3><div class="big">${esc(nomeAndar(S.andar))}</div><div class="mut">pé-direito ${nf(A.pd)} m · nível ${nf(A.z)} m</div><table>`+A.resumo.map(([k,v])=>`<tr><td class="k">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")+"</table>"}
  else h=`<h3>Prédio · principais insumos</h3><div class="big">${esc(APP.obra)}</div><div class="mut">Toque num pavimento, numa parede, num ambiente ou num tubo para ver os dados.</div><table>`+D.resumoObra.map(([k,v])=>`<tr><td class="k">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")+"</table>";
  el("resumo").innerHTML=h}
@@ -57,8 +68,12 @@ function legenda(){
  else if(S.modo==="inst"){h=`<div class="lgt">Instalações</div>`+(temAF&&S.filt.af?it(COR_DN[25],"Água fria · PVC soldável marrom")+it(COR_CON,"Conexão (joelho, tê)")+it(0xC9A227,"Ponto de consumo (bucha de latão)")+it(COR_REG,"Registro"):"")
    +(temES&&S.filt.es?it(COR_ES[100],"Esgoto · PVC branco")+it(0xF2F0EB,"Caixa sifonada e ralo"):"")
    +(eleOn()?it(COR_ELE,"Eletroduto leve (3/4\" e 1\")")+it(COR_ELE_P,"Eletroduto pesado (alimentadores e prumadas)")+it(0xFFF1BF,"Luminária de teto")+it(0xF4F1EA,"Tomada, interruptor, sensor")+it(0x8A9099,"Quadro de distribuição")+it(0x9AA0A6,"Caixa de passagem"):"")
+   +(incOn()?(S.filt.extintores?it(0xD32F2F,"Extintor pó ABC 6 kg")+it(0xF2C200,"Sinalização de piso (1 × 1 m)")+it(0x8B1A1A,"Abrigo metálico"):"")
+     +(S.filt.iluminacao?it(0xFFF4C2,"Luminária de emergência 70 lm"):"")
+     +(S.filt.sinalizacao?it(0x1B8F3A,"Placa de saída e orientação")+it(0xD32F2F,"Placa de equipamento (E5)")+it(0xF2F2F2,"Placa de proibição (P4)"):"")
+     +(S.filt.rotas?it(0x2E9D4F,"Rota de fuga (seta no piso)"):"")+(S.filt.pcf?it(0xC62828,"Porta corta-fogo"):""):"")
    +it(0xBDBAB4,"Paredes e lajes (contexto)")
-   +`<div class="lgn">Espessura do tubo proporcional ao diâmetro, engrossada para aparecer.</div>`}
+   +(hidOn()||eleOn()?`<div class="lgn">Espessura do tubo proporcional ao diâmetro, engrossada para aparecer.</div>`:"")}
  else if(S.modo==="ambientes")h=`<div class="lgt">Uso dos ambientes</div>`+Object.entries(COR_AMB).map(([k,c])=>it(c,NOME_AMB[k])).join("");
  else if(S.modo==="paginacao")h=`<div class="lgt">Blocos (família 39)</div>`+NOME_PECA.map(([t,c])=>it(c,t)).join("")
    +`<label class="lgi"><input type="checkbox" class="lg-cintas"${S.filt.cintas?" checked":""}> Destacar cintas, vergas e contravergas</label><label class="lgi"><input type="checkbox" class="lg-graute"${S.filt.graute?" checked":""}> Pontos de graute</label>`;
@@ -124,6 +139,18 @@ function selecionar(hit){
   <tr><td class="k">Patamar</td><td>${esc(pt)}</td></tr><tr><td class="k">Blondel (2e + p)</td><td>${nf(bl,1)} cm</td></tr>
   ${an.espelho_m?`<tr><td class="k">Anotado na planta</td><td>e = ${nf(an.espelho_m*100,0)} cm${an.piso_m?` · p = ${nf(an.piso_m*100,0)} cm`:""}${an.largura_m?` · L = ${nf(an.largura_m)} m`:""}</td></tr>`:""}</table>
   <div class="mut" style="margin-top:6px">Espelho calculado pelo desnível dos cortes ÷ nº de espelhos.${an.espelho_m&&Math.abs(an.espelho_m*E.N-E.dz)>0.03?` A planta anota ${nf(an.espelho_m*100,0)} cm (${E.N} × ${nf(an.espelho_m*100,0)} = ${nf(an.espelho_m*E.N)} m), diferente do corte: conferir com o arquiteto.`:""}${bl<63||bl>64?" NBR 9077 pede 63 a 64 cm na fórmula de Blondel e espelho de 16 a 18 cm: conferir.":""}</div>`;
+ }else if(u.tipo==="inc"){const M=new THREE.Matrix4();o.getMatrixAt(hit.instanceId,M);
+  const hl=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:SEL,depthTest:false,transparent:true,opacity:0.9}));
+  const p=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Vector3();M.decompose(p,q,e);e.multiplyScalar(1.15);
+  hl.position.copy(p);hl.quaternion.copy(q);hl.scale.copy(e);hl.renderOrder=20;o.parent.add(hl);S.sel={tipo:"hidsel",obj:o,hl};
+  const c=u.arr[hit.instanceId],[pav,tp,cod,nome,amb,nota,mont,h_,tam]=D.inc.info[c[8]];
+  const tit=tp==="placa"?`Placa ${cod}`:(NOME_INC[tp]||tp);
+  h=`<h3>Incêndio · ${esc(pav)}</h3><div class="big">${esc(tit)}</div><div class="mut">${esc(tp==="placa"?nome:(tp==="extintor"?"2-A:20-B:C":""))}</div><table>
+  ${amb?`<tr><td class="k">Ambiente</td><td>${esc(amb)}</td></tr>`:""}
+  <tr><td class="k">Onde</td><td>${esc(mont==="teto"?"no teto":mont==="piso"?"no piso":mont==="porta"?"na porta":mont==="parede"?"na parede":mont)}</td></tr>
+  ${mont!=="piso"?`<tr><td class="k">Altura do centro</td><td>${nf(h_)} m do piso</td></tr>`:""}
+  ${tam?`<tr><td class="k">Tamanho (projeto)</td><td>${esc(tam)}</td></tr>`:""}
+  ${nota?`<tr><td class="k">Regra</td><td>${esc(nota)}</td></tr>`:""}</table>`;
  }else if(u.tipo==="ele"||u.tipo==="elep"){const M=new THREE.Matrix4();o.getMatrixAt(hit.instanceId,M);
   const hl=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:SEL,depthTest:false,transparent:true,opacity:0.9}));
   const p=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Vector3();M.decompose(p,q,e);
