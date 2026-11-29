@@ -38,7 +38,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #parada{flex:1;min-width:0;text-align:center;padding:2px 4px}
 #parada b{display:block;font-size:15px;font-weight:600}#parada span{display:block;font-size:12.5px;color:var(--mut)}
 #pontos{display:flex;justify-content:center;gap:5px;margin-top:5px}#pontos i{width:6px;height:6px;border-radius:50%;background:#CFCBC3}#pontos i.on{background:var(--acc)}
-#aviso{position:fixed;left:12px;bottom:calc(92px + var(--safe));font-size:11.5px;color:var(--mut);padding:5px 9px;max-width:min(420px,calc(100vw - 24px))}
+#aviso{position:fixed;left:12px;top:calc(160px + var(--safe-t));font-size:11.5px;color:var(--mut);padding:5px 9px;max-width:min(300px,calc(100vw - 90px))}
+#ctrl{position:fixed;left:12px;top:calc(70px + var(--safe-t));display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:calc(100vw - 90px)}
+#ctrl .seg button{font-size:12.5px;min-height:32px;padding:5px 10px}
+#estilo[hidden]{display:none}
+.hora{display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:12.5px}.hora input{width:150px;accent-color:var(--acc)}.hora b{font-weight:600;min-width:38px}
 #joy{position:fixed;left:22px;bottom:calc(104px + var(--safe));width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.7);display:none;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.2)}
 body.pessoa #joy{display:block}
@@ -48,7 +52,9 @@ body.pessoa #joy{display:block}
 #ajuda button{margin-top:10px;width:100%;min-height:40px;border-radius:8px;background:var(--acc);color:#fff;font-weight:500}
 .carregando{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;background:#C9D6E2;z-index:9;padding:24px;text-align:center}
 .carregando.erro{color:#B3261E}
-@media (max-width:640px){.tit{max-width:44vw}.seg button{padding:7px 9px}#andares{top:calc(64px + var(--safe-t))}}
+@media (max-width:640px){.tit{max-width:44vw}.seg button{padding:7px 9px}#andares{top:calc(64px + var(--safe-t))}
+ #ctrl{top:calc(64px + var(--safe-t))}#ctrl .seg button{font-size:11.5px;padding:4px 7px;min-height:30px}#aviso{top:calc(140px + var(--safe-t))}
+ #andares button{min-height:30px;min-width:38px;font-size:12px}}
 </style>
 </head>
 <body class="casa">
@@ -60,6 +66,11 @@ body.pessoa #joy{display:block}
   </div>
 </header>
 <nav id="andares" class="pill" aria-label="Andar"></nav>
+<div id="ctrl">
+  <div class="seg pill" id="acab" role="group" aria-label="Acabamento"><button data-v="entregue" aria-pressed="false">Como entregue</button><button data-v="decorado" aria-pressed="true">Decorado</button></div>
+  <div class="seg pill" id="estilo" role="group" aria-label="Estilo do decorado"></div>
+  <label class="hora pill"><span aria-hidden="true" id="horaI">☀</span><input type="range" id="hora" min="6" max="21" step="0.25" value="10" aria-label="Horário"><b id="horaV">10:00</b></label>
+</div>
 <div id="aviso" class="pill" hidden></div>
 <div id="joy" aria-hidden="true"><i></i></div>
 <div id="percurso" class="pill" role="group" aria-label="Percurso guiado">

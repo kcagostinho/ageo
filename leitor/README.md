@@ -212,6 +212,20 @@ Saídas em `--saida`:
     - **Conferência:** peças × área, peças pequenas, NBR 9781, contenção, caixas de inspeção nas vagas, drenagem da área descoberta.
     - **Preço:** subleito (100576), base de BGS 15 cm (96396), pavimento 8 cm (92398), blocos a mais pelos cortes (insumo 36170), guia (94273). Abas "Piso da garagem" e "Garagem (orçamento)".
 
+27. **Tour 3D para o comprador** (`saida_tour.py`, `decorado.py`, `web/tour.html`, `web/tour3d.js`; gera `tour.html` junto com a obra). Detalhes e referências em `../docs/plano-tour-3d.md`.
+    - **Base:** o mesmo modelo do `obra.html`, sem o que é técnico. Cada face de parede leva o acabamento do ambiente daquele lado: pintura, cerâmica nas áreas molhadas, cor da fachada. Portas abertas, tetos, entorno (calçada, as duas ruas) e céu.
+    - **Navegação:**
+      - vista de cima por andar (casa de bonecas) e prédio inteiro;
+      - primeira pessoa: WASD e mouse no computador, joystick e arrastar no celular, com colisão nas paredes e elevador entre andares;
+      - percurso guiado de 11 paradas, da calçada ao banheiro do decorado.
+    - **Como entregue:** padrão econômico (contrapiso em sala e quartos, cerâmica, pintura). Bancada de granito com cuba, tanque, lavatório, vaso e chuveiro nos pontos de água fria, nas 20 unidades.
+    - **Decorado** (Unidade 3 do 5º andar, canto das duas ruas):
+      - móveis por busca com restrições, ancorados nos projetos: cama entre as tomadas de cabeceira, TV junto à tomada, ar no ponto alto, pia, fogão, geladeira e máquina na linha da bancada e dos pontos de água;
+      - nada na abertura das portas nem mais alto que o peitoril na frente das janelas, com passagem de 0,60 m conferida;
+      - três estilos (Natural, Contemporâneo, Urbano), inspirados nos decorados da MRV e da Tenda;
+      - aviso de imagem ilustrativa.
+    - **Luz:** o sol de Campinas na data do dia, no horário escolhido, com o norte da planta de situação. À noite acendem as luminárias do projeto elétrico.
+
 ## Limitações conhecidas
 
 - Depende de PDF vetorial com camadas no padrão do CAD (nomes AIA: `A-WALL`, `A-DOOR`…). PDF escaneado não funciona.

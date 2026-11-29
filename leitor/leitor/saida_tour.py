@@ -24,6 +24,10 @@ from . import saida_3d as S3D
 
 WEB = Path(__file__).parent / "web"
 DECORADO = {"andar": "5ºPavimento", "unidade": "Unidade 3"}     # canto voltado para as duas ruas (decisão de 29/11/2026)
+# norte, em coordenadas da planta (x para a direita, y para baixo): a seta "NORTE" da planta de situação (prancha 05)
+# comparada com os lados do lote (o de 21,20 m é a parede do portão). Lido no desenho (o texto é traço), ±3°:
+# o norte fica a 67° à direita do topo das plantas.
+NORTE = (round(math.sin(math.radians(67.2)), 4), round(-math.cos(math.radians(67.2)), 4))
 PASSO = 0.05                                                     # amostragem das faces das paredes, m
 
 
@@ -127,7 +131,7 @@ def _percurso(M, portas):
         c = Point(pt[0], pt[1])
         n = (-pt[3], pt[2])
         fora = 1 if not pred.contains(Point(pt[0] + n[0] * 1.0, pt[1] + n[1] * 1.0)) else -1
-        out.append(_parada("Chegada", "Portão de pedestres e veículos, na Rua Ernesto Carlos Reimann", it,
+        out.append(_parada("Chegada", "Portão de entrada na Rua Constantino Martim, esquina com a Rua Ernesto Carlos Reimann", it,
                            (c.x + n[0] * fora * 6.0, c.y + n[1] * fora * 6.0), (c.x - n[0] * fora * 4, c.y - n[1] * fora * 4)))
         alvo = (ph[0], ph[1]) if ph else (0, 0)
         out.append(_parada("Garagem", "12 vagas no térreo, piso intertravado", it, (c.x - n[0] * fora * 2.5, c.y - n[1] * fora * 2.5), alvo))
@@ -171,7 +175,7 @@ def _percurso(M, portas):
         return f"{(a.get('rotulo') or a.get('area') or 0):.2f} m²".replace(".", ",")
     ks = quartos.get("Sala Estar/Jantar")
     if entrada and ks is not None:
-        out.append(_parada("Sala de estar e jantar", f"Sala integrada à cozinha · {area(ks)}", i5, dentro(entrada, ks, 0.5), centro(ks)))
+        out.append(_parada("Sala de estar e jantar", f"Sala integrada à cozinha · {area(ks)}", i5, dentro(entrada, ks, 1.1), centro(ks)))
     textos = {"V.Gourmet": ("Varanda gourmet", "Varanda com vista para a esquina"), "Cozinha/Á.S.": ("Cozinha e área de serviço", "Cozinha aberta para a sala"),
               "Quarto 1": ("Quarto de casal", ""), "Quarto 2": ("Quarto das crianças", ""), "Banheiro": ("Banheiro", "")}
     poly = lambda k: Polygon(A5["ambientes"][k]["poly"]).buffer(0)
@@ -185,20 +189,34 @@ def _percurso(M, portas):
             continue                                      # da sala, olhando pela porta de vidro
         if d is not None and nome != "V.Gourmet":
             pos = dentro(d, k, 0.35)                      # da porta, olhando para dentro
-        else:                                             # varanda e cozinha aberta: da sala, de onde se vê o cômodo inteiro
-            livre = unary_union([poly(k)] + ([poly(ks)] if ks is not None else []))
-            pos = _ponto_de_vista(None, poly(k), livre, perto=(d[0], d[1]) if d is not None else None) or centro(k)
+        elif ks is not None:                              # cozinha aberta: da ponta que abre para a sala, olhando ao longo dela
+            P, S = poly(k), poly(ks)
+            borda = P.buffer(0.1).intersection(S.buffer(0.1))
+            c = borda.centroid if not borda.is_empty else P.centroid
+            cc = P.centroid
+            v = (cc.x - c.x, cc.y - c.y)
+            Lv = math.hypot(*v) or 1
+            pos = (c.x - v[0] / Lv * 0.55, c.y - v[1] / Lv * 0.55)      # um passo para trás, já na sala
+            out.append(_parada(tit, ((txt + " · ") if txt else "") + area(k), i5, pos, (c.x + v[0] * 2, c.y + v[1] * 2)))
+            continue
+        else:
+            pos = centro(k)
         out.append(_parada(tit, ((txt + " · ") if txt else "") + area(k), i5, pos, centro(k)))
     return out
 
 
 def dados_tour(dados: dict) -> dict:
+    from . import decorado as DEC
     M = S3D.montar(dados)
     tipos_ele = (M.get("ele") or {}).get("tipos") or []
+    cod_hid = (M.get("hid") or {}).get("cod") or {}
     portas = []
-    for A in M["andares"]:
+    for ia, A in enumerate(M["andares"]):
         _lados(A)
         portas.append(_portas(A))
+        A["fix"] = DEC.entregue(A, cod_hid, tipos_ele)                     # bancada, tanque, louças e chuveiro (todas as unidades)
+        A["mov"] = (DEC.decorado(A, DECORADO["unidade"], portas[-1], cod_hid, tipos_ele, A["fix"])
+                    if A["nome"] == DECORADO["andar"] else None)
         e = A.get("ele") or {}
         A["luz"] = [[round(q[0], 3), round(q[1], 3), round(q[2], 3), tipos_ele[q[3]]] for q in e.get("p", [])
                     if q[3] < len(tipos_ele) and tipos_ele[q[3]] in ("luminaria", "arandela")]
@@ -215,7 +233,8 @@ def dados_tour(dados: dict) -> dict:
         M.pop(k, None)
     idx = {A["nome"]: i for i, A in enumerate(M["andares"])}
     M["tour"] = {"decorado": {"andar": idx.get(DECORADO["andar"]), "unidade": DECORADO["unidade"]},
-                 "portas": portas, "percurso": _percurso(M, portas)}
+                 "portas": portas, "percurso": _percurso(M, portas), "norte": NORTE,
+                 "local": {"cidade": "Campinas/SP", "lat": -22.9, "lon": -47.06}}
     return M
 
 

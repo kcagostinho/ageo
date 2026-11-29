@@ -42,7 +42,7 @@ function acabParede(amb,z){
  if(amb.tipo==="garagem")return "muro";
  if(amb.tipo==="molhada"){if(/Banheiro/.test(amb.nome))return "ceramicaParede";return z<1.5?"ceramicaParede":"pintura"}
  return "pintura"}
-function acabPiso(amb,F){
+function acabPiso(amb){
  if(amb.tipo==="garagem")return null;                    // a garagem já tem o piso intertravado
  if(amb.tipo==="técnico")return "concreto";
  if(amb.tipo==="seca"&&amb.unidade)return "contrapiso";  // sala e quartos: piso regularizado sem revestimento
@@ -154,13 +154,110 @@ scene.add(ceu);scene.background=null;
 {const pm=new THREE.PMREMGenerator(renderer),cena=new THREE.Scene(),c2=ceu.clone();c2.scale.setScalar(0.2);cena.add(c2);const env=pm.fromScene(cena,0.02).texture;pm.dispose();
  ["vidro","inox","aluminio","portao"].forEach(k=>{MAT[k].envMap=env;MAT[k].envMapIntensity=1})}
 scene.traverse(o=>{if(o.isHemisphereLight){o.color.set(0xF4F1EC);o.groundColor.set(0xDCD5CA);o.intensity=1.15}});
-scene.add(new THREE.AmbientLight(0xFFFFFF,0.35));
+const ambiente=new THREE.AmbientLight(0xFFFFFF,0.35);scene.add(ambiente);
 renderer.toneMappingExposure=1.08;
 sol.intensity=2.6;sol.color.set(0xFFF3E0);sol.castShadow=true;sol.shadow.mapSize.set(mob?1024:2048,mob?1024:2048);
 {const b=caixaLote,cx=(b.min.x+b.max.x)/2,cz=(b.min.y+b.max.y)/2,r=Math.max(b.max.x-b.min.x,b.max.y-b.min.y)*0.75+6;
  sol.position.set(cx+22,40,cz+18);sol.target.position.set(cx,0,cz);scene.add(sol.target);
  Object.assign(sol.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:120});sol.shadow.camera.updateProjectionMatrix();sol.shadow.bias=-0.0004;sol.shadow.normalBias=0.03}
 
+// ---------- peças "como entregue" e móveis do decorado
+// estilos do decorado (docs/plano-tour-3d.md, seção 4): 60% neutro (paredes e piso), 30% móveis, 10% detalhe
+const ESTILOS={
+ natural:{nome:"Natural aconchegante",piso:"#C9A57F",tecido:"#D8CFC1",armario:"#E8DFD2",madeira:"#B88A5E",destaque:"#C46F4E",tapete:"#E2D6C4",
+  parede_destaque:"#A9B8C2",cortina:"#EEE7DC",tecido_kids:"#E7B8A0",kids:["#C46F4E","#9CB59A","#E8C36A"]},
+ neutro:{nome:"Contemporâneo neutro",piso:"#A88462",tecido:"#CDBFAE",armario:"#F1EEE8",madeira:"#9A7550",destaque:"#7E8C5E",tapete:"#D7CDBE",
+  parede_destaque:"#B9A58F",cortina:"#ECE6DC",tecido_kids:"#B9C7CF",kids:["#7E8C5E","#8FA3B3","#D9C29A"]},
+ urbano:{nome:"Urbano",piso:"#8F8A84",tecido:"#9A9DA0",armario:"#A3A7AB",madeira:"#6E5440",destaque:"#D9A21B",tapete:"#BFBEBC",
+  parede_destaque:"#3F4246",cortina:"#E4E3E0",tecido_kids:"#F0C24B",kids:["#D9A21B","#4F7CA8","#E06C4A"]}};
+const E_={estilo:"natural",decorado:true};
+const matCor={};const mc=(cor,rough=0.85,metal=0,extra={})=>{const k=cor+"|"+rough+"|"+metal+JSON.stringify(extra);
+ return matCor[k]=matCor[k]||new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(cor),roughness:rough,metalness:metal},extra))};
+const PAPEL={louca:()=>mc("#F7F7F5",0.25),granito:()=>mc("#5E5B58",0.35),inox:()=>mc("#CDD2D6",0.32,0.35),branco:()=>mc("#F4F4F2",0.5),
+ vidro:()=>MAT.vidro,verde:()=>mc("#5E7F48",0.9),espelho:()=>mc("#D9E2E6",0.03,1),preto:()=>mc("#1F2124",0.4),
+ tecido:()=>mc(ESTILOS[E_.estilo].tecido,0.95),armario:()=>mc(ESTILOS[E_.estilo].armario,0.6),madeira:()=>mc(ESTILOS[E_.estilo].madeira,0.6),
+ destaque:()=>mc(ESTILOS[E_.estilo].destaque,0.85),tapete:()=>mc(ESTILOS[E_.estilo].tapete,1),cortina:()=>mc(ESTILOS[E_.estilo].cortina,1,0,{transparent:true,opacity:0.92}),
+ parede_destaque:()=>mc(ESTILOS[E_.estilo].parede_destaque,0.92),tecido_kids:()=>mc(ESTILOS[E_.estilo].tecido_kids,0.95)};
+const CX=new THREE.BoxGeometry(1,1,1),CIL=new THREE.CylinderGeometry(0.5,0.5,1,24);
+function bloco(g,mat,x,y,z,w,h,d,geo=CX){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;g.add(m);return m}
+// quadro abstrato (como nos decorados: as cores do quadro se repetem nas almofadas)
+function texQuadro(){const e=ESTILOS[E_.estilo];return textura(256,170,(g,w,h)=>{g.fillStyle="#EFE9DF";g.fillRect(0,0,w,h);
+ g.fillStyle=e.destaque;g.beginPath();g.arc(w*0.35,h*0.55,h*0.34,0,7);g.fill();g.fillStyle=e.parede_destaque;g.fillRect(w*0.52,h*0.18,w*0.3,h*0.64);
+ g.fillStyle=e.madeira;g.fillRect(w*0.1,h*0.78,w*0.5,h*0.06)},1,1)}
+function texFolhas(){return textura(128,128,(g,w,h)=>{g.fillStyle="#3E5A32";g.fillRect(0,0,w,h);for(let i=0;i<220;i++){g.fillStyle=["#5E7F48","#76985A","#4C6B3C","#8DAF6A"][i%4];
+ g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,6+Math.random()*7,3+Math.random()*3,Math.random()*3,0,7);g.fill()}},1,1)}
+function peca(it,A){const [tipo,x,z,ang,w,d,h,papel]=it,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ang;const P=k=>PAPEL[k]();
+ const pd=A.pd;
+ switch(tipo){
+ case"bancada":bloco(g,P("granito"),0,0.885,0,w,0.03,d);bloco(g,P("inox"),0,0.82,0.02,0.48,0.12,0.36);bloco(g,P("inox"),0,1.0,-d/2+0.06,0.03,0.22,0.03);
+  bloco(g,P("louca"),0,1.12,-d/2+0.11,0.025,0.025,0.12);if(!E_.decorado){[-w/2+0.1,w/2-0.1].forEach(u=>bloco(g,mc("#8A8F96",0.5,0.6),u,0.78,-d/2+0.15,0.03,0.2,0.25))}break;
+ case"tanque":bloco(g,P("louca"),0,0.76,0,w,0.18,d);bloco(g,mc("#E9E9E6",0.3),0,0.79,0.02,w-0.1,0.13,d-0.12);bloco(g,P("louca"),0,0.34,-0.05,0.2,0.68,0.24);break;
+ case"lavatorio":bloco(g,P("louca"),0,0.80,0.02,w,0.12,d-0.04);bloco(g,mc("#E9E9E6",0.3),0,0.83,0.03,w-0.1,0.08,d-0.14);
+  if(!E_.decorado)bloco(g,P("louca"),0,0.37,-0.03,0.16,0.74,0.2);bloco(g,P("inox"),0,0.93,-d/2+0.05,0.02,0.12,0.02);break;
+ case"vaso":bloco(g,P("louca"),0,0.2,0.06,0.36,0.4,0.48,CIL);bloco(g,P("louca"),0,0.42,0.06,0.38,0.04,0.5,CIL);bloco(g,P("louca"),0,0.62,-d/2+0.09,0.38,0.36,0.17);break;
+ case"chuveiro":bloco(g,P("inox"),0,2.05,0.12,0.16,0.03,0.16,CIL);bloco(g,P("inox"),0,2.08,0.0,0.02,0.02,0.25);break;
+ case"cama_casal":case"cama_solteiro":{const solt=tipo==="cama_solteiro";const L=solt?w:d,W=solt?d:w;
+  const eixo=(u,v,lu,lv,y,hy,m)=>solt?bloco(g,m,u,y,v,lu,hy,lv):bloco(g,m,v,y,u,lv,hy,lu);                   // u ao longo do comprimento
+  eixo(0,0,L,W,0.17,0.3,P(solt?"armario":"madeira"));eixo(0,0,L-0.04,W-0.04,0.42,0.2,P("branco"));
+  eixo(0.25,0,L-0.5,W+0.02,0.535,0.05,P(solt?"tecido_kids":"tecido"));
+  const cab=solt?-L/2+0.25:-L/2+0.25;[-W/4,W/4].forEach(v=>{if(solt&&v>0)return;eixo(cab,solt?0:v,0.32,solt?0.5:W/2-0.08,0.6,0.12,P("branco"))});
+  if(!solt){eixo(-L/2-0.03,0,0.06,W+0.12,0.62,1.05,P("tecido"));eixo(-L/2+0.4,W/4-0.1,0.2,0.4,0.6,0.1,P("destaque"))}
+  else{bloco(g,P("armario"),0,0.12,W/2-0.01,L-0.1,0.18,0.02)}                                               // bicama: frente da gaveta
+  break}
+ case"criado":bloco(g,P("madeira"),0,0.28,0,w,0.5,d);bloco(g,P("armario"),0,0.38,d/2+0.003,w-0.04,0.12,0.005);
+  bloco(g,P("branco"),0.08,0.62,-0.02,0.1,0.12,0.1,CIL);bloco(g,mc("#F3EBDD",0.9,0,{emissive:new THREE.Color("#FFE7B8"),emissiveIntensity:0}),0.08,0.75,-0.02,0.2,0.16,0.2,CIL).userData.abajur=true;break;
+ case"guarda_roupa":bloco(g,P("armario"),0,h/2,0,w,h,d);bloco(g,mc("#C9C2B6",0.6),0,h/2,d/2+0.002,0.01,h-0.06,0.004);
+  [-w/4,w/4].forEach(u=>bloco(g,mc("#8A8F96",0.4,0.6),u+(u<0?w/4-0.06:-w/4+0.06),1.1,d/2+0.015,0.015,0.35,0.015));break;
+ case"estante_kids":{bloco(g,P("armario"),0,h/2,0,w,h,d);const k=ESTILOS[E_.estilo].kids;[-0.27,0,0.27].forEach((u,i)=>{bloco(g,mc(k[i%3],0.8),u,0.25,0.02,0.22,0.2,d-0.06);bloco(g,mc(k[(i+1)%3],0.8),u,0.62,0.02,0.18,0.18,d-0.08)});break}
+ case"tapete_redondo":bloco(g,P("destaque"),0,0.008,0,w,0.008,w,CIL);break;
+ case"tapete":bloco(g,P("tapete"),0,0.008,0,w,0.008,d);break;
+ case"ar":bloco(g,P("branco"),0,2.18,0,w,h,d);bloco(g,mc("#DADAD6",0.6),0,2.07,d/2-0.01,w-0.1,0.02,0.02);break;
+ case"rack_tv":{bloco(g,P("madeira"),0,0.25,0,w,0.4,d);bloco(g,mc("#2B2B2E",0.6),0,0.25,d/2+0.003,w-0.1,0.02,0.004);
+  // painel ripado atrás da TV (marca dos decorados) e a TV de 43"
+  const rip=Math.round(1.8/0.06);for(let i=0;i<rip;i++)bloco(g,P("madeira"),-0.9+0.03+i*0.06,1.25,-d/2+0.015,0.035,2.3,0.025);
+  bloco(g,P("preto"),0,1.2,-d/2+0.05,0.97,0.56,0.035);bloco(g,mc("#0E1013",0.15,0.2),0,1.2,-d/2+0.07,0.94,0.53,0.004);break}
+ case"sofa":bloco(g,P("tecido"),0,0.22,0.03,w,0.24,d-0.06);bloco(g,P("tecido"),0,0.55,-d/2+0.12,w,0.45,0.22);
+  [-w/4,w/4].forEach(u=>bloco(g,P("tecido"),u,0.39,0.06,w/2-0.03,0.11,d-0.3));[-w/2+0.3,w/2-0.3].forEach((u,i)=>bloco(g,P(i?"destaque":"branco"),u,0.6,-d/2+0.3,0.38,0.34,0.12));
+  [-w/2+0.08,w/2-0.08].forEach(u=>[-d/2+0.1,d/2-0.1].forEach(v=>bloco(g,P("preto"),u,0.05,v,0.03,0.1,0.03)));break;
+ case"mesa_jantar":bloco(g,P("madeira"),0,0.735,0,w,0.03,d);[-1,1].forEach(a=>[-1,1].forEach(b=>bloco(g,P("madeira"),a*(w/2-0.06),0.36,b*(d/2-0.06),0.04,0.72,0.04)));
+  bloco(g,mc("#E9E4DA",0.5),0,0.82,0,0.18,0.14,0.18,CIL);bloco(g,P("verde"),0,0.93,0,0.2,0.12,0.2,new THREE.SphereGeometry(0.5,12,8));break;
+ case"cadeira":bloco(g,P("madeira"),0,0.45,0,w,0.05,d);bloco(g,P("tecido"),0,0.48,0,w-0.04,0.03,d-0.04);bloco(g,P("madeira"),0,0.68,-d/2+0.03,w,0.4,0.03);
+  [-1,1].forEach(a=>[-1,1].forEach(b=>bloco(g,P("madeira"),a*(w/2-0.03),0.22,b*(d/2-0.03),0.025,0.44,0.025)));break;
+ case"quadro":{const m=new THREE.MeshStandardMaterial({map:texQuadro(),roughness:0.9});bloco(g,P("madeira"),0,1.45,0.015,w+0.04,h+0.04,0.03);bloco(g,m,0,1.45,0.032,w,h,0.003);break}
+ case"armario_baixo":bloco(g,P("armario"),0,0.43,0,w,0.86,d);bloco(g,mc("#C9C2B6",0.6),0,0.43,d/2+0.002,0.006,0.8,0.004);break;
+ case"aereo":bloco(g,P("armario"),0,1.85,0,w,h,d);for(let u=-w/2+0.5;u<w/2-0.1;u+=0.5)bloco(g,mc("#C9C2B6",0.6),u,1.85,d/2+0.002,0.006,h-0.04,0.004);break;
+ case"fogao":bloco(g,P("inox"),0,0.43,0,w,0.86,d);bloco(g,P("preto"),0,0.865,0,w-0.02,0.01,d-0.02);
+  [[-0.13,-0.12],[0.13,-0.12],[-0.13,0.12],[0.13,0.12]].forEach(([a,b])=>bloco(g,mc("#3A3C40",0.5,0.5),a,0.875,b,0.1,0.01,0.1,CIL));bloco(g,P("preto"),0,0.45,d/2+0.003,w-0.08,0.35,0.004);break;
+ case"geladeira":bloco(g,P("inox"),0,h/2,0,w,h,d);bloco(g,mc("#9AA1A7",0.4,0.6),0,h*0.66,d/2+0.003,w-0.02,0.008,0.004);bloco(g,mc("#7F868C",0.3,0.8),w/2-0.06,h*0.72,d/2+0.02,0.02,0.3,0.02);break;
+ case"maquina":bloco(g,P("branco"),0,h/2,0,w,h,d);bloco(g,mc("#BAC2C8",0.1,0.3),0,0.45,d/2+0.01,0.34,0.02,0.34,CIL).rotation.x=Math.PI/2;break;
+ case"gabinete":bloco(g,P("armario"),0,0.37,0.0,w,0.74,d);break;
+ case"espelho":bloco(g,P("espelho"),0,1.5,0,w,h,d);break;
+ case"box":bloco(g,P("vidro"),0,0.97,0,w,h,0.008);bloco(g,P("inox"),0,1.93,0,w,0.02,0.02);bloco(g,P("inox"),w/2-0.01,0.97,0,0.02,h,0.03);break;
+ case"banco":bloco(g,P("madeira"),0,0.21,0,w,0.42,d);bloco(g,P("tecido"),0,0.45,0,w-0.04,0.06,d-0.04);
+  [-w/2+0.25,0,w/2-0.25].forEach((u,i)=>bloco(g,P(["destaque","verde","branco"][i]==="verde"?"tecido":["destaque","verde","branco"][i]),u,0.62,-d/2+0.1,0.36,0.3,0.1));break;
+ case"jardim_vertical":{const m=new THREE.MeshStandardMaterial({map:texFolhas(),roughness:1});bloco(g,m,0,1.4,0.03,w,h,0.06);break}
+ case"cortina":{const n=Math.max(6,Math.round(w/0.12));for(let i=0;i<n;i++){const u=-w/2+(i+0.5)*w/n;bloco(g,P("cortina"),u,h/2+0.02,(i%2?0.02:-0.01),w/n+0.01,h,0.02)}
+  bloco(g,P("inox"),0,h+0.04,0,0.022,w+0.1,0.022,CIL).rotation.z=Math.PI/2;break}
+ case"parede_destaque":{bloco(g,P("parede_destaque"),0,h/2,0,w,h,0.006);break}
+ default:bloco(g,P("branco"),0,h/2,0,w,h,d)}
+ g.userData={peca:tipo,papel};return g}
+const pecasTour=[];
+function montaPecas(){pecasTour.forEach(({g,F})=>F.g.remove(g));pecasTour.length=0;
+ andares.forEach(F=>{const A=F.A,g=new THREE.Group();
+  (A.fix||[]).forEach(it=>g.add(peca(it,A)));
+  if(E_.decorado&&A.mov){A.mov.forEach(it=>g.add(peca(it,A)));
+   (A.luz||[]).forEach(([x,y,z,t])=>{const P0=new THREE.Vector2(x,z);if(!(A.ambientes.some(a=>a.unidade===T.decorado.unidade&&dentroPoly(a.poly,x,z))))return;
+    if(t==="luminaria"){const p=new THREE.Mesh(CX,mc("#FFFFFF",0.5,0,{emissive:new THREE.Color("#FFF4DD"),emissiveIntensity:0.15}));p.scale.set(0.3,0.03,0.3);p.position.set(x,A.pd-0.02,z);g.add(p)}})}
+  F.g.add(g);pecasTour.push({g,F})});
+ aplicaPisoDecorado()}
+function dentroPoly(poly,x,z){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,zi]=poly[i],[xj,zj]=poly[j];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c}return c}
+// piso do decorado: vinílico amadeirado na sala e nos quartos (como entregue: contrapiso)
+const texMadeira=cor=>textura(512,128,(g,w,h)=>{g.fillStyle=cor;g.fillRect(0,0,w,h);for(let r=0;r<4;r++){const y=r*h/4;g.fillStyle="rgba(0,0,0,0.12)";g.fillRect(0,y,w,1.5);
+ const off=(r*137)%w;g.fillRect(off,y,1.5,h/4);for(let i=0;i<60;i++){g.strokeStyle=`rgba(${Math.random()<0.5?"60,40,20":"255,240,220"},${0.06+Math.random()*0.08})`;g.beginPath();const yy=y+Math.random()*h/4;g.moveTo(0,yy);g.bezierCurveTo(w*0.3,yy+3,w*0.6,yy-3,w,yy+1);g.stroke()}}},1/1.2,1/0.8);
+function aplicaPisoDecorado(){const e=ESTILOS[E_.estilo];const m=new THREE.MeshStandardMaterial({map:texMadeira(e.piso),roughness:0.55});
+ tour.forEach((TA,i)=>TA.extra.children.forEach(o=>{if(o.userData.tour!=="piso")return;const a=o.userData.a;
+  const dec=E_.decorado&&i===T.decorado.andar&&a.unidade===T.decorado.unidade&&a.tipo==="seca";
+  o.material=dec?m:MAT[acabPiso(a)]}))}
 // ---------- estado e andares
 const S={modo:"casa",andar:-1,parada:-1,pos:new THREE.Vector3(),yaw:0,pitch:0,anim:null};
 const iDec=T.decorado.andar;
@@ -249,4 +346,42 @@ let tAnt=performance.now();
   if(u>=1){S.anim=null;if(!a.pessoa)controls.update();a.fim&&a.fim()}}
  else if(S.modo==="casa")controls.update();else anda(dt);
  renderer.render(scene,camera)})();
-mostraAndares();vistaCasa(-1,10);
+// ---------- luz: o sol de Campinas na data de hoje, no horário escolhido; à noite, as luminárias do projeto elétrico
+const NORTE=new THREE.Vector3(T.norte[0],0,T.norte[1]).normalize(),LESTE=new THREE.Vector3(-NORTE.z,0,NORTE.x);
+const luzes=[];
+function montaLuzes(){luzes.forEach(l=>l.parent&&l.parent.remove(l));luzes.length=0;
+ const F=andares[T.decorado.andar],A=F.A;
+ (A.luz||[]).forEach(([x,y,z,t])=>{if(!A.ambientes.some(a=>a.unidade===T.decorado.unidade&&dentroPoly(a.poly,x,z)))return;
+  const l=new THREE.PointLight(0xFFD9A8,t==="arandela"?6:14,0,2);l.position.set(x,t==="arandela"?y-0.05:A.pd-0.12,z);l.visible=false;F.g.add(l);luzes.push(l)})}
+function posSol(hora){const lat=THREE.MathUtils.degToRad(T.local.lat),hoje=new Date(),n=Math.floor((hoje-new Date(hoje.getFullYear(),0,0))/864e5);
+ const dec=THREE.MathUtils.degToRad(23.44*Math.sin(2*Math.PI*(284+n)/365)),H=THREE.MathUtils.degToRad(15*(hora-12.1));
+ const sh=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H),h=Math.asin(sh);
+ const az=Math.atan2(-Math.sin(H)*Math.cos(dec),Math.sin(dec)*Math.cos(lat)-Math.cos(dec)*Math.sin(lat)*Math.cos(H));
+ const dir=NORTE.clone().multiplyScalar(Math.cos(az)).add(LESTE.clone().multiplyScalar(Math.sin(az))).multiplyScalar(Math.cos(h));dir.y=Math.sin(h);return {dir,h}}
+const corCeu=(cTop,cHor,cBai)=>{const g=ceu.geometry,p=g.attributes.position,c=g.attributes.color;const T_=new THREE.Color(cTop),Hh=new THREE.Color(cHor),B=new THREE.Color(cBai);
+ for(let i=0;i<p.count;i++){const y=p.getY(i)/400,col=y>0?Hh.clone().lerp(T_,Math.pow(y,0.6)):Hh.clone().lerp(B,Math.min(1,-y*4));c.setXYZ(i,col.r,col.g,col.b)}c.needsUpdate=true};
+let hemi=null;scene.traverse(o=>{if(o.isHemisphereLight)hemi=o});
+function horario(hora){const {dir,h}=posSol(hora),graus=THREE.MathUtils.radToDeg(h);
+ const b=caixaLote,cx=(b.min.x+b.max.x)/2,cz=(b.min.y+b.max.y)/2;sol.target.position.set(cx,0,cz);sol.position.set(cx+dir.x*60,Math.max(dir.y,0.02)*60,cz+dir.z*60);
+ const dia=THREE.MathUtils.smoothstep(graus,-4,10),ouro=1-THREE.MathUtils.smoothstep(graus,4,22);
+ sol.intensity=2.8*THREE.MathUtils.smoothstep(graus,-1,8);sol.color.setRGB(1,0.93-0.25*ouro,0.85-0.45*ouro);
+ hemi.intensity=0.25+0.9*dia;hemi.color.setRGB(0.55+0.4*dia,0.6+0.35*dia,0.75+0.18*dia);
+ const noite=graus<2;luzes.forEach(l=>l.visible=noite);
+ MAT.vidro.emissive.set(noite?0xFFC98A:0x000000);MAT.vidro.emissiveIntensity=noite?0.9:0;MAT.vidro.opacity=noite?0.55:0.22;
+ ambiente.intensity=0.08+0.27*dia;
+ scene.traverse(o=>{if(o.isMesh&&o.userData.abajur){o.material.emissiveIntensity=noite?1.2:0}});
+ renderer.toneMappingExposure=noite?1.25:1.08;
+ if(graus>12)corCeu(0x6E9BD0,0xDCE6EE,0xB9B3A8);else if(graus>-2){const k=THREE.MathUtils.smoothstep(graus,-2,12);
+  corCeu(new THREE.Color(0x2E4A7A).lerp(new THREE.Color(0x6E9BD0),k),new THREE.Color(0xF2A35E).lerp(new THREE.Color(0xDCE6EE),k),0x8A8076)}
+ else corCeu(0x0B1430,0x1E2A4A,0x2A2A30);
+ const hh=Math.floor(hora),mm=Math.round((hora-hh)*60);el("horaV").textContent=`${hh}:${String(mm).padStart(2,"0")}`;el("horaI").textContent=noite?"☾":"☀"}
+el("hora").addEventListener("input",e=>horario(+e.target.value));
+// ---------- como entregue × decorado, e o estilo do decorado
+el("estilo").innerHTML=Object.entries(ESTILOS).map(([k,e])=>`<button data-e="${k}" aria-pressed="${k===E_.estilo}">${e.nome.split(" ")[0]}</button>`).join("");
+function marcaAcab(){document.querySelectorAll("#acab button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.v==="decorado")===E_.decorado));
+ document.querySelectorAll("#estilo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.e===E_.estilo));
+ el("estilo").hidden=!E_.decorado;const av=el("aviso");av.hidden=!E_.decorado;
+ av.textContent=E_.decorado?`Decorado (${ESTILOS[E_.estilo].nome}), no apartamento ${T.decorado.unidade.replace("Unidade ","")} do ${D.andares[T.decorado.andar].nome.replace("ºPavimento","º andar")}: imagem ilustrativa. Móveis, decoração e revestimentos do decorado não fazem parte do contrato.`:""}
+el("acab").onclick=e=>{const b=e.target.closest("button");if(!b)return;E_.decorado=b.dataset.v==="decorado";montaPecas();marcaAcab();horario(+el("hora").value)};
+el("estilo").onclick=e=>{const b=e.target.closest("button");if(!b)return;E_.estilo=b.dataset.e;montaPecas();marcaAcab();horario(+el("hora").value)};
+montaPecas();montaLuzes();marcaAcab();horario(10);mostraAndares();vistaCasa(-1,10);

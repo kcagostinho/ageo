@@ -108,15 +108,24 @@ No modo "Decorado" aparece o aviso "imagem ilustrativa: móveis, decoração e r
 - **Luz:** sol pela posição real em Campinas e pela orientação do prédio (norte da planta de situação). À noite acendem as luminárias nos pontos do projeto elétrico.
 - **Celular:** qualidade ajustada sozinha; só o apartamento visitado é desenhado com detalhe.
 
-## 7. Fases
+## 7. Fases e resultado (29/11/2026)
 
 | Fase | Conteúdo | Situação |
 |---|---|---|
-| 1 | Página, navegação, casa de bonecas, percurso, elevador | em andamento |
-| 2 | Acabamentos "como entregue" | — |
-| 3 | Móveis do decorado, com a conferência | — |
-| 4 | Luz do dia e da noite | — |
-| 5 | Três estilos, testes (computador e celular), documentação | — |
+| 1 | Página, navegação, casa de bonecas, percurso de 11 paradas, elevador | feito |
+| 2 | Acabamentos "como entregue": contrapiso, cerâmica, pintura e fachada; 102 peças nos pontos de água das 20 unidades e da copa do salão | feito |
+| 3 | Decorado: 31 peças, das quais 24 móveis, e 2 paredes de destaque, 2 cortinas, quadro e tapetes | feito |
+| 4 | Sol pela data e hora; noite com as luminárias do projeto elétrico | feito |
+| 5 | Três estilos e testes (computador e celular) | feito |
+
+**Passagem livre conferida no decorado:** de cada porta até cada móvel, com 0,60 m, nos 6 cômodos.
+
+**Leituras novas dos projetos:**
+- **Ruas:**
+  - o portão da garagem (o lado de 21,20 m) fica na Rua Constantino Martim;
+  - a Rua Ernesto Carlos Reimann passa pelo lado do muro inclinado, onde fica o portão do subsolo;
+  - a Unidade 3 é o canto voltado para as duas ruas.
+- **Norte:** a 67° à direita do topo das plantas (±3°). A seta está desenhada em traços, então o valor foi lido na imagem e fica como premissa no `saida_tour.py`.
 
 ## 8. Limites
 
