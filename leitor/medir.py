@@ -53,6 +53,7 @@ from leitor import saida_incendio as SINC      # noqa: E402
 from leitor import vagas as VG                 # noqa: E402
 from leitor import piso_garagem as PGAR        # noqa: E402
 from leitor import saida_piso as SPISO         # noqa: E402
+from leitor import saida_tour as STOUR         # noqa: E402
 from dataclasses import replace as dc_replace  # noqa: E402
 from shapely.geometry import Polygon as _Poly   # noqa: E402
 from leitor.escala import calibrar             # noqa: E402
@@ -818,6 +819,7 @@ def main():
     if dados.get("paginacao", {}).get("vista_detalhe"):
         SPG.pagina(dados, a.pdf, a.saida / "paginacao.html")
     SPISO.pagina(dados, a.saida / "piso.html")
+    STOUR.gerar(dados, a.saida / "tour.html")             # tour 3D para o comprador (página à parte)
     conf = CONF.checar(dados)
     S3D.gerar(dados, a.saida / "obra.html", conf)          # página única: visão geral, 3D, plantas, quantitativos, orçamento
     falhas = [c for c in conf if not c[3]]

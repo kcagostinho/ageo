@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1D1C1A">
+<title>__TITULO__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tour 3D para o comprador: a cena ocupa a tela; controles flutuantes, legíveis sobre o 3D, pensados para o celular. */
+:root{
+  color-scheme:light;
+  --glass:rgba(255,255,255,.92); --glass2:rgba(255,255,255,.78); --tx:#1D1C1A; --mut:#5E5C57; --line:rgba(0,0,0,.10);
+  --acc:#1C48A4; --acc-50:#EDF1FA; --stage:#DCE6EF; --safe:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --font:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#C9D6E2;color:var(--tx);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#cv{position:fixed;inset:0;touch-action:none}#cv canvas{display:block;width:100%;height:100%;outline:none}
+.pill{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.top{position:fixed;left:12px;right:12px;top:calc(10px + var(--safe-t));display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.top>*{pointer-events:auto}
+.tit{padding:8px 12px;max-width:52vw}.tit b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tit span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;padding:3px;gap:2px}
+.seg button{padding:7px 12px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mut);min-height:36px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+#andares{position:fixed;right:12px;top:calc(70px + var(--safe-t));display:flex;flex-direction:column;padding:3px;gap:2px}
+#andares button{min-width:44px;min-height:34px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mut)}
+#andares button[aria-pressed=true]{background:var(--acc);color:#fff}
+#andares button.dec::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#E0A21B;margin-left:4px;vertical-align:2px}
+#percurso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe));width:min(560px,calc(100vw - 24px));display:flex;align-items:center;gap:6px;padding:6px}
+#percurso .nav{width:44px;height:44px;border-radius:8px;font-size:22px;line-height:1;color:var(--acc);flex:none}
+#percurso .nav:disabled{color:#BBB8B1;cursor:default}
+#parada{flex:1;min-width:0;text-align:center;padding:2px 4px}
+#parada b{display:block;font-size:15px;font-weight:600}#parada span{display:block;font-size:12.5px;color:var(--mut)}
+#pontos{display:flex;justify-content:center;gap:5px;margin-top:5px}#pontos i{width:6px;height:6px;border-radius:50%;background:#CFCBC3}#pontos i.on{background:var(--acc)}
+#aviso{position:fixed;left:12px;bottom:calc(92px + var(--safe));font-size:11.5px;color:var(--mut);padding:5px 9px;max-width:min(420px,calc(100vw - 24px))}
+#joy{position:fixed;left:22px;bottom:calc(104px + var(--safe));width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.7);display:none;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+body.pessoa #joy{display:block}
+@media (hover:hover) and (pointer:fine){body.pessoa #joy{display:none}}
+#ajuda{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 16px;max-width:min(360px,calc(100vw - 32px));font-size:13.5px;display:none}
+#ajuda.on{display:block}#ajuda b{display:block;margin-bottom:6px;font-size:15px}#ajuda ul{margin:0;padding-left:18px}#ajuda li{margin:3px 0}
+#ajuda button{margin-top:10px;width:100%;min-height:40px;border-radius:8px;background:var(--acc);color:#fff;font-weight:500}
+.carregando{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;background:#C9D6E2;z-index:9;padding:24px;text-align:center}
+.carregando.erro{color:#B3261E}
+@media (max-width:640px){.tit{max-width:44vw}.seg button{padding:7px 9px}#andares{top:calc(64px + var(--safe-t))}}
+</style>
+</head>
+<body class="casa">
+<div id="cv"><canvas id="c" tabindex="0" aria-label="Tour 3D do empreendimento"></canvas></div>
+<header class="top">
+  <div class="tit pill"><b>__OBRA__</b><span id="sub">Tour 3D</span></div>
+  <div class="seg pill" id="modo" role="group" aria-label="Modo de visita">
+    <button data-m="casa" aria-pressed="true">Vista de cima</button><button data-m="pessoa" aria-pressed="false">Andar</button>
+  </div>
+</header>
+<nav id="andares" class="pill" aria-label="Andar"></nav>
+<div id="aviso" class="pill" hidden></div>
+<div id="joy" aria-hidden="true"><i></i></div>
+<div id="percurso" class="pill" role="group" aria-label="Percurso guiado">
+  <button class="nav" id="ant" aria-label="Parada anterior">‹</button>
+  <div id="parada" aria-live="polite"><b id="pt">Percurso guiado</b><span id="px">Toque em › para começar a visita</span><div id="pontos"></div></div>
+  <button class="nav" id="prox" aria-label="Próxima parada">›</button>
+</div>
+<div id="ajuda" class="pill" role="dialog" aria-label="Como andar">
+  <b>Como andar pelo apartamento</b>
+  <ul id="ajudaL"></ul>
+  <button id="ajudaOk">Entendi</button>
+</div>
+<div class="carregando" id="carregando">Carregando o tour…</div>
+<!-- three.js e o modelo vão comprimidos (gzip, base64) -->
+<script type="text/plain" id="zThree">__Z_THREE__</script>
+<script type="text/plain" id="zDados">__Z_DADOS__</script>
+<script type="text/plain" id="appJs">
+"use strict";
+const D=window.__D;
+__CENA__
+__TOUR__
+</script>
+<script>
+(function(){
+ const aviso=t=>{const c=document.getElementById("carregando");if(c){c.textContent=t;c.classList.add("erro")}};
+ window.addEventListener("error",e=>aviso("Não foi possível abrir o tour: "+(e.message||e)));
+ if(!("DecompressionStream" in window)){aviso("Este navegador é antigo para abrir o tour 3D. Atualize o navegador (Safari 16.4 ou mais novo, Chrome, Edge ou Firefox atuais).");return}
+ const abre=async id=>{const b=atob(document.getElementById(id).textContent.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()};
+ const roda=t=>{const x=document.createElement("script");x.textContent=t;document.body.appendChild(x)};
+ Promise.all([abre("zThree"),abre("zDados")]).then(([js,dados])=>{
+  roda(js);window.__D=JSON.parse(dados);roda(document.getElementById("appJs").textContent);
+  const c=document.getElementById("carregando");if(c&&!c.classList.contains("erro"))c.remove()})
+  .catch(e=>aviso("Não foi possível abrir o tour: "+(e&&e.message||e)));
+})();
+</script>
+</body>
+</html>

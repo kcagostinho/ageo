@@ -924,6 +924,7 @@ def painel(dados: dict, conf: list) -> dict:
                 ["Paredes", "paredes.html", "planta 2D: tipo de cada parede"]] + \
                ([["Paginação", "paginacao.html", "planta 2D e elevações bloco a bloco"]] if tem_pag else []) + \
                ([["Piso da garagem", "piso.html", "planta 2D: piso intertravado bloco a bloco (espinha de peixe)"]] if tem_piso else []) + \
+               [["Tour 3D", "tour.html", "visita ao prédio e ao apartamento decorado, para o comprador"]] + \
                [["Dados da leitura", "obra.json", "tudo o que foi lido, em JSON"]]
     return {"obra": dados["obra"], "sub": f"{unid} unidades · {_fmt(area)} m²" if unid else f"{_fmt(area)} m²", "escopo": escopo,
             "gerado": ger, "sinapi": sinapi, "kpis": kpis, "disc": disc, "pend": pend, "quant": quant, "orc": orc_out,
