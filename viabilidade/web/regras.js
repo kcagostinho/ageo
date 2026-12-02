@@ -4,6 +4,7 @@
 (function (root) {
   "use strict";
   const L208 = "LC 208/2018", L312 = "LC 312/2021", ROT = "Roteiro HMV (Prefeitura)";
+  const CO = "Código de Obras (LC 9/2003)", PLC98 = "PLC 98/2026", L560 = "LC 560/2025", PD = "LC 189/2018 (Plano Diretor)";
   const f = (lei, art, nota) => ({ lei, art, nota: nota || "" });
 
   // Faixas de permeabilidade (LC 208, art. 107)
@@ -17,6 +18,7 @@
       lote: [1000, 32400], fonteLote: f(L208, "art. 85, II, a"),
       dens: [10, 220], fonteDens: f(L208, "art. 85, III, a"),
       densEHIS: 264, fonteDensEHIS: f(L208, "art. 117, I, a"),
+      densPLC98: 300, densEHISPLC98: 400, fpZ: 0.10,
       alturaMax: 23, fonteAltura: f(L208, "art. 84, I, a"),
       tp: TP_FAIXA_5000, vagaPorUH: 1,
     },
@@ -26,6 +28,7 @@
       lote: [1000, 32400], fonteLote: f(L208, "art. 85, II, a"),
       dens: [20, 440], fonteDens: f(L208, "art. 85, III, b"),
       densEHIS: 528, fonteDensEHIS: f(L208, "art. 117, I, b"),
+      densPLC98: 600, densEHISPLC98: 700, fpZ: 0.05,
       alturaMax: 37, fonteAltura: f(L208, "art. 84, I, b"),
       tp: TP_FAIXA_5000, vagaPorUH: 1,
     },
@@ -35,6 +38,7 @@
       lote: [500, 32400], fonteLote: f(L208, "art. 85, II, b"),
       dens: [100, 880], fonteDens: f(L208, "art. 85, III, c"),
       densEHIS: 1056, fonteDensEHIS: f(L208, "art. 117, I, c"),
+      densPLC98: 800, densEHISPLC98: 1000, fpZ: 0.025,
       alturaMax: null, fonteAltura: f(L208, "art. 84, I", "sem teto para ZM4 na LC 208"),
       tp: { ...TP_FAIXA_5000, dispensaAte: 250, fonte: f(L208, "art. 107, IV") }, vagaPorUH: 1,
     },
@@ -44,6 +48,7 @@
       lote: [500, 32400], fonteLote: f(L208, "art. 85, II, b"),
       dens: [100, 500], fonteDens: f(L208, "art. 85, III, d"),
       densEHIS: 600, fonteDensEHIS: f(L208, "art. 117, I, d"),
+      densPLC98: 750, densEHISPLC98: 900, fpZ: 0.05,
       alturaMax: null, fonteAltura: f(L208, "art. 84, I", "sem teto para ZC2 na LC 208"),
       tp: TP_ZC, vagaPorUH: 1, efp: true,
     },
@@ -53,6 +58,7 @@
       lote: [500, 32400], fonteLote: f(L208, "art. 85, II, b"),
       dens: [200, 1000], densCaBas5: [500, 1250], fonteDens: f(L208, "art. 85, III, e e parágrafo único"),
       densEHIS: 1200, densEHISCaBas5: 1500, fonteDensEHIS: f(L208, "art. 117, I, e"),
+      densPLC98: 1500, densPLC98CaBas5: 1750, densEHISPLC98: 1750, densEHISPLC98CaBas5: 1900, fpZ: 0.025,
       alturaMax: null, fonteAltura: f(L208, "art. 84, I", "sem teto para ZC4 na LC 208"),
       tp: TP_ZC, vagaPorUH: 0, fonteVaga: f(ROT, "vagas", "1 vaga por unidade (dispensado ZC4)"),
       efp: true, efpObrigatoria: true,
@@ -63,7 +69,7 @@
       caMin: 0.375, caMax: 1.5, fonteCa: f(ROT, "Parâmetros BG", "CA máx. 1,5, não computados térreo e subsolo de garagens"),
       lote: null, fonteLote: f(L208, "cap. VI", "área mínima do lote a levantar"),
       dens: [null, 220], fonteDens: f(L208, "cap. VI", "densidade máxima 220 UH/ha na ZM1-C-BG"),
-      densEHIS: 264, fonteDensEHIS: f(L208, "art. 117, I, a"),
+      densEHIS: 264, fonteDensEHIS: f(L208, "art. 117, I, a"), fpZ: 0.10,
       alturaMax: null, pavMax: 4, fontePav: f(ROT, "Parâmetros BG", "subsolo (garagem), térreo e 3 andares"),
       to: 0.5,
       tp: { tipo: "fixa", v: 0.2, fonte: f(ROT, "Parâmetros BG") }, vagaPorUH: 1,
@@ -118,27 +124,31 @@
   // Regimes: o mesmo terreno calculado em cada um
   const regimes = {
     mercado: {
-      nome: "Mercado", sub: "LC 208", ordem: 1,
+      nome: "Mercado", curto: "Mercado", sub: "LC 208", ordem: 1, outorga: "paga", cs: "paga",
       fonte: f(L208, "regime geral"),
     },
     ehis208: {
-      nome: "EHIS", sub: "LC 208, art. 117", ordem: 2, densEHIS: true,
+      nome: "EHIS (LC 208)", curto: "EHIS", sub: "LC 208, art. 117", ordem: 2, densEHIS: true, outorga: "isento", cs: "isento",
+      renda: "Faixas 1 e 2 do MCMV (5% a 30% das unidades na Faixa 1)",
       fonte: f(L208, "art. 117", "densidade máxima 20% maior; demais parâmetros da zona"),
     },
     ehmp: {
-      nome: "EHMP-Cohab", sub: "renda 6 a 10 SM", ordem: 3, cohab: true, renda: "6 a 10 salários mínimos",
+      nome: "EHMP-Cohab", curto: "EHMP", sub: "renda 6 a 10 SM", ordem: 5, cohab: true, renda: "6 a 10 salários mínimos",
+      outorga: "paga", cs: "paga", mitigatoriaPct: 0.04,
       caExtra: 1, afast: 3, entre: 4, tp: 0.1, uh: [20, 80], vagaMin: 0, vagaSemEstudo: 0.5,
       contrapartida: 0.02, fiscal: false,
       fonte: f(L312, "arts. 6º, 31 e 33; Anexo I, Quadro II"),
     },
     cohabB: {
-      nome: "EHIS-Cohab B", sub: "renda 3 a 6 SM", ordem: 4, cohab: true, renda: "3 a 6 salários mínimos",
+      nome: "EHIS-Cohab B", curto: "Cohab B", sub: "renda 3 a 6 SM", ordem: 3, cohab: true, renda: "3 a 6 salários mínimos",
+      outorga: "confirmar", cs: "confirmar", mitigatoriaPct: 0.035,
       caExtra: 1, dens: 1500, afast: 3, entre: 4, tp: 0.1, uh: [20, 80], vagaMin: 0, vagaSemEstudo: 0.5,
       contrapartida: 0.02, fiscal: true,
       fonte: f(L312, "arts. 5º, 6º, 31 e 35; Anexo I, Quadro I, II"),
     },
     cohabA: {
-      nome: "EHIS-Cohab A", sub: "renda até 3 SM", ordem: 5, cohab: true, renda: "até 3 salários mínimos",
+      nome: "EHIS-Cohab A", curto: "Cohab A", sub: "renda até 3 SM", ordem: 4, cohab: true, renda: "até 3 salários mínimos",
+      outorga: "isento", cs: "isento", mitigatoriaPct: 0.03,
       caExtra: 1, dens: 1500, afast: 3, entre: 4, tp: 0.1, uh: [20, 80], vagaMin: 0, vagaSemEstudo: 0.5,
       contrapartida: 0.02, fiscal: true, dispensaRecuoFrente: true,
       fonte: f(L312, "arts. 5º, 6º, 31 e 35; Anexo I, Quadro I, I"),
@@ -164,13 +174,66 @@
   const vagas = {
     porUH: { v: 1, fonte: f(ROT, "vagas", "1 vaga por unidade (dispensado ZC4)") },
     moto: { cada: 20, fonte: f(ROT, "vagas", "moto/bicicleta 1 para cada 20 unidades") },
-    rotativa: { cada: 20, fonte: f(ROT, "vagas", "rotativa/visitantes 1 para cada 20 unidades (facultativa pela LC 465/2024: a conferir)") },
+    rotativa: { cada: 20, fonte: f(ROT, "vagas", "rotativa/visitantes 1 para cada 20 unidades, obrigatória (a dispensa da LC 465/2024, art. 98, §4º, vale só para uso não residencial)") },
     pcd: { pct: 0.02, fonte: f(ROT, "vagas", "PCD 2% do total, incluídas no mínimo") },
     pequenaMax: { pct: 0.5, fonte: f(L208, "art. 97, §3º") },
     presa: f(L208, "art. 104", "vaga presa entre unidades diferentes exige manobrista"),
     rampa: { max: 0.2, fonte: f(L208, "art. 106, I") },
     circulacao: { v: 2.75, fonte: f(L208, "art. 102") },
     dims: { P: [2.2, 4.0], M: [2.5, 4.5], G: [2.5, 5.0], fonte: f(L312, "art. 6º, §1º", "no regime geral, tabela do art. 97 (a conferir)") },
+  };
+
+  // Cenários de lei: o que está em vigor e o projeto em tramitação
+  const cenarios = {
+    vigente: { nome: "Lei vigente", curto: "Vigente", fonte: f(L208, "texto original + LC 465/2024") },
+    plc98: {
+      nome: "PLC 98/2026", curto: "PLC 98/2026", situacao: "em tramitação desde 17/11/2026 (não é lei)",
+      caBas: 1, fonteCaBas: f(PLC98, "art. 67", "CA básico 1 em toda a cidade; exceções: APA (LC 295/2020) e TAC"),
+      fonteDens: f(PLC98, "art. 85, III"), fonteDensEHIS: f(PLC98, "art. 117", "respeitados os limites de altura da zona"),
+    },
+  };
+
+  // Outorga onerosa do direito de construir
+  const outorga = {
+    vigente: {
+      formula: "C = (CAu − CAb) × AT × Vmt × Fp × escalonamento",
+      fp: 1, escalonamento: 0.40,
+      fonte: f(L208, "art. 182"),
+      fonteEsc: f("LC 298/2021", "cobrança escalonada", "≈ 40% em 2026, a confirmar (lacuna O1)"),
+      pagamento: "até 24 vezes, quitado até o alvará",
+    },
+    plc98: {
+      formula: "C = (CAu − CAb) × AT × Vmt × (FpAPG + FpZ)",
+      apg: [
+        { v: 0.05, regioes: "Garcia, São Bernardo, Nova Europa, Santa Lúcia, Centro, Campo Grande, Brandina" },
+        { v: 0.10, regioes: "Nova Aparecida, Amarais, Taquaral, Ouro Verde, São José" },
+        { v: 0.15, regioes: "Barão Geraldo, Proença, São Domingos, Imperador, APA" },
+      ],
+      fonte: f(PLC98, "art. 182"),
+      pagamento: "até 40 mil UFIC à vista até o alvará; acima, até 24 vezes, quitado até o Habite-se",
+    },
+    isencaoEHIS: f(L208, "art. 184, I", "EHIS isento"),
+    ehisDef: f(PD, "arts. 60 e 62", "EHIS = Faixas 1 e 2 do MCMV; incentivos se 5% a 30% das unidades forem da Faixa 1"),
+    vmt: f("Mapa de Valores (Prefeitura)", "Vmt", "valor do m² de terreno; digitado pelo usuário (lacuna O2)"),
+  };
+
+  // Contribuição social e EIV (LC 560/2025, alterada pela LC 595/2026)
+  const cs = {
+    faixas: [{ ate: 50, ateGleba: 30, aliq: 0.005 }, { ate: 200, ateGleba: 120, aliq: 0.008 }],
+    eivAcima: { lote: 200, gleba: 120 },
+    fonte: f(L560, "art. 5º", "área construída total × CUB × alíquota; paga antes do alvará; alterada pela LC 595/2026"),
+    ehis: f(L560, "art. 5º, §2º", "não se aplica a EHIS"),
+    cub: "CUB Sinduscon-SP sem desoneração: R8-N até 8 andares, R16-N acima",
+    eivCohab: f(L312, "art. 12", "EHIS-Cohab: EIV dispensado até 200 unidades"),
+  };
+
+  // Código de Obras: distâncias que dependem do número de andares
+  const codigoObras = {
+    faixaA: { base: 3, k: 0.35, desde: 14, aPartirDoAndar: 4, fonte: f(CO, "arts. 64–68", "faixa de arejamento A = 3 + 0,35 × (Vt − 14), mín. 3 m, em volta do volume superior, sem passar da divisa") },
+    espacoI: { base: 3, k: 0.70, desde: 8, avancoRua: 0.2, fonte: f(CO, "arts. 69–72", "espaço de insolação I = 3 + 0,70 × (Vt − 8), mín. 3 m, na frente de janelas de quartos e sala; não passa da divisa; pode avançar 20% sobre a rua") },
+    chanfro: { v: 3.5, fonte: f(CO, "art. 52", "canto chanfrado de 3,50 m nos cruzamentos, normal à bissetriz") },
+    janela: { v: 1.5, fonte: f(CO, "art. 55; Código Civil, art. 1.301", "nenhuma janela a menos de 1,50 m da divisa") },
+    naoComputavel: f("LC 465/2024", "art. 2º, XV", "não contam no CA: circulação vertical e horizontal comum, antecâmaras, caixa d'água, barrilete, garagem, depósitos até 2,5 m², lazer até 5% da área construída"),
   };
 
   const lacunas = {
@@ -181,13 +244,22 @@
     C3: "EHMP-Cohab: usa a densidade da zona, não os 1.500 UH/ha (leitura conservadora).",
     C4: "Outorga: EHIS isento e EHMP pagante (a confirmar na LC 189 e com a Cohab).",
     C7: "Contrapartida de 2%: arredondada para cima.",
-    V1: "Vaga rotativa (1 a cada 20) contada como obrigatória (leitura conservadora).",
+    C5: "Regime Cohab: vale o limite de 50% de vagas pequenas (leitura conservadora).",
+    CO1: "Faixa A do Código de Obras aplicada como limite do envelope; espaço I tratado como alerta na planta (até o arquiteto confirmar como a Prefeitura confere).",
+    CO2: "Espaço I virado para a rua: conta o recuo frontal mais 20% de I sobre a rua (supõe rua com largura de pelo menos 3 × 20% de I).",
+    CO3: "Elevador obrigatório a partir de 5 andares (leitura conservadora).",
+    O1: "Outorga na lei vigente: Fp = 1 e cobrança escalonada de 40% em 2026 (a confirmar na SEPLURB).",
+    O2: "Vmt (Mapa de Valores) digitado pelo usuário.",
+    O3: "EHIS-Cohab B: paga outorga e contribuição social sobre o que passa do CA básico (leitura conservadora).",
+    P1: "PLC 98/2026: região (APG) não informada; usado o fator mais alto, 0,15.",
+    M1: "Preço por m² e teto do MCMV digitados pelo usuário; faixas do MCMV a conferir na portaria.",
     B1: "Barão Geraldo: afastamento de fundo tomado como 6 m (o roteiro só fala em 'recuos frontal e fundos').",
   };
 
   const REGRAS = {
-    versao: "Rascunho 02/12/2026 — LC 208/2018 (texto original), LC 312/2021, Roteiro HMV. A conferir com o texto consolidado.",
-    zonas, comuns, regimes, cohab, vagas, lacunas,
+    versao: "Base 02/12/2026 — LC 208/2018 (texto original + LC 465/2024), LC 312/2021, Código de Obras, LC 560/2025, PLC 98/2026 (cenário), Roteiro HMV. A conferir com o texto consolidado.",
+    zonas, comuns, regimes, cohab, vagas, lacunas, cenarios, outorga, cs, codigoObras,
+    ordemRegimes: ["mercado", "ehis208", "cohabB", "cohabA", "ehmp"],
     ordemZonas: ["ZM1", "ZM2", "ZM4", "ZC2", "ZC4", "ZM1-C-BG", "APA", "ZR", "ZAE A", "ZAE B",
       "ZR-A-BG", "ZR-B-BG", "ZM1-A-BG", "ZM1-B-BG", "ZAE A-BG", "ZAE C-BG-H", "PIDS"],
   };
