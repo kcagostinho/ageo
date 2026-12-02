@@ -8,7 +8,7 @@
 >
 > A pergunta que a ferramenta responde: **achei o terreno; o que consigo construir nele?** Recuos (e como reduzi-los, inclusive em esquina), altura, CA, densidade, **quantas vagas cabem** e, daí, **quantos apartamentos**.
 >
-> O mapa das regras, zona por zona, está em [`parametros-campinas.md`](parametros-campinas.md).
+> O mapa das regras, zona por zona, está em [`parametros-campinas.md`](parametros-campinas.md). A reanálise da lei (Código de Obras, PLC 98/2026, EIV, incentivos), a análise da OSPA place, as prioridades e o plano de testes estão em [`reanalise-legislacao-e-ospa.md`](reanalise-legislacao-e-ospa.md).
 
 Status: rascunho de planejamento · revisão 2 (só HMV) · 02/12/2026
 
@@ -301,7 +301,7 @@ A lei de Campinas está mudando agora, então a base precisa saber **o que vigia
 
 | O que vigiar | Situação conhecida (02/12/2026) | Onde olhar | O que muda para nós |
 |---|---|---|---|
-| **PLC 42/2026** (outorga) | aprovado e depois substituído por novo projeto em 17/11/2026 | Câmara Municipal (tramitação), Diário Oficial | CA básico = 1, fórmula da outorga, descontos: custo do terreno |
+| **PLC 98/2026** (outorga e densidades; substitui o PLC 42/2026, vetado em 16/11/2026) | protocolado na Câmara em 17/11/2026 | Câmara Municipal (SAPL), Diário Oficial | CA básico = 1; outorga = (CAu − CAb) × AT × Vmt × (FpAPG + FpZ); densidades maiores (ZM2: 600 UH/ha): custo do terreno e nº de unidades |
 | **Código de Obras** (LC 9/2003) | em revisão desde jul/2026 | Prefeitura (SEPLURB), audiências públicas, Diário Oficial | pé-direito, compartimentos, garagem, elevador: o produto |
 | **LC 208/2018** e alterações | texto de 2018 + alterações (a consolidar) | Biblioteca Jurídica, Diário Oficial | qualquer parâmetro do §5.3 |
 | **Plano Diretor** (LC 189/2018) | revisão prevista no ciclo do Estatuto da Cidade | Prefeitura, Câmara | macrozonas, instrumentos |
@@ -309,7 +309,9 @@ A lei de Campinas está mudando agora, então a base precisa saber **o que vigia
 | **Viracopos** (plano de zona de proteção) | vigente | DECEA/COMAER | teto de altura |
 | **IBS/CBS** (LC 214/2025) e RET | transição a partir de 2027 | Receita Federal | tributos no fluxo |
 | **LC 312/2021** (EHIS-Cohab) e Decreto 22.237/2022 | em vigor; fluxo novo com anuência prévia da Cohab (set/2026) | site da Cohab, Diário Oficial | todo o regime de interesse social |
-| **Habita Centro** (projeto de lei) | em consulta pública (2026) | Prefeitura, Câmara | incentivos no Centro (ISS 2%, ITBI) |
+| **Habita Centro** (PLC 80/2026) | na Câmara | Câmara Municipal (SAPL) | CA 5 sem outorga (até 7,5), sem densidade, vagas, recuos e afastamentos; COHAB-Centro ≤ 50 m² |
+| **EIV e contribuição social** (LC 560/2025, LC 595/2026) | em vigor | Câmara Municipal (SAPL), Diário Oficial | CS de 0,5% a 0,8% do CUB × área construída até 200 unidades; EIV acima de 200 |
+| **Incentivos MCMV** (Lei 13.580/2009, LC 558/2025) | em vigor | Câmara Municipal (SAPL) | isenção de ISS da obra, ITBI e taxas no regime Cohab |
 | **Resoluções e ordens de serviço da SEPLURB** (vagas, área permeável) | Res. 01/2019, Res. 02/2020, O.S. 04/2019, O.S. 01/2021 | Diário Oficial | vagas e permeabilidade |
 
 Como funciona:

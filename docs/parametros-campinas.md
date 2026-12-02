@@ -3,6 +3,8 @@
 > Mapa das regras que decidem **o que cabe num terreno** em Campinas para prédio residencial (HMV), no regime de mercado e nos regimes de interesse social da Cohab. É a especificação da base legal da ferramenta (`plano-viabilidade-campinas.md`, §5). Cada linha diz de onde saiu.
 >
 > Status: rascunho · 02/12/2026 · **nada aqui substitui a Ficha Informativa do lote nem o projeto do arquiteto.**
+>
+> **Atualização (reanálise de 02/12/2026):** Código de Obras (faixa A e espaço I), áreas não computáveis da LC 465, PLC 98/2026 (outorga e densidades), EIV e contribuição social, incentivos fiscais e remembramento estão em [`reanalise-legislacao-e-ospa.md`](reanalise-legislacao-e-ospa.md). As linhas abaixo marcadas com → apontam para lá.
 
 **Fontes usadas e o que falta**
 
@@ -13,7 +15,8 @@
 | LC 312/2021 (EHIS-Cohab e EHMP-Cohab) | texto oficial (PDF da Prefeitura, no site da Cohab), lido inteiro |
 | Roteiro de análise HMV da Prefeitura (Departamento de Uso e Ocupação do Solo) | lido inteiro. É a lista que o analista confere no projeto, com os artigos. Confirma vários números abaixo |
 | Roteiro técnico EHIS-Cohab V04 (Cohab, rev. dez/2023) | lido nas partes de benefícios, faixas, contrapartida e fluxo |
-| Decreto 22.237/2022 (regulamenta a LC 312), Lei 13.580/2009 (incentivos fiscais), LC 295/2020 (APA), LC 550/2025 (PIDS), Código de Obras (LC 9/2003) | **faltam** |
+| Código de Obras (LC 9/2003), arts. 50–96; Lei 13.580/2009 e LC 558/2025; LC 560/2025 e LC 595/2026; LC 465/2024; PLC 98/2026 e PLC 80/2026 | **lidos** na reanálise → `reanalise-legislacao-e-ospa.md` |
+| Decreto 22.237/2022 (regulamenta a LC 312), LC 295/2020 (APA), LC 550/2025 (PIDS) | **faltam** |
 
 ---
 
@@ -96,7 +99,9 @@ Fonte: Roteiro HMV ("Parâmetros BG" e "Parâmetros APA"); LC 208, cap. VI (Bar�
 
 **Altura** (art. 2º, IV): do nível mais baixo do térreo ao topo da laje de cobertura do último andar. Caixa d'água, casa de máquinas e barrilete não contam como andar. Viracopos pode limitar mais (aprovação SRPV/DECEA, item do roteiro).
 
-**CA** (art. 2º, XV): não contam garagem (em qualquer pavimento, para HMV), caixa d'água/casa de máquinas/barrilete, e até **5% da área construída total** em lazer comum, varandas, terraços, equipamentos e funcionários. Art. 200: ampliação do térreo para segurança, salubridade e lazer pode não contar (conferir).
+**CA** (art. 2º, XV, com a LC 465/2024): não contam garagem (em qualquer pavimento, para HMV), caixa d'água/casa de máquinas/barrilete, **escadas, elevadores e antecâmaras**, **corredores comuns dos andares com unidades**, **depósitos privativos de até 2,5 m²** nos andares de garagem, e até **5% da área construída total** em lazer comum, equipamentos e funcionários. A área computável fica em ~1,08 × a privativa (→ reanálise, §2.2). Art. 200: ampliação do térreo para segurança, salubridade e lazer pode não contar (conferir).
+
+**Código de Obras** (LC 9/2003, arts. 62–72): **faixa de arejamento A = 3 + 0,35 (Vt − 14)** em volta do volume superior e **espaço de insolação I = 3 + 0,70 (Vt − 8)** na frente das janelas de quartos e sala, sem passar da divisa (Vt ≈ nº de andares). Canto chanfrado de 3,50 m na esquina (art. 52). → reanálise, §2.1.
 
 **Subsolo:** pode ocupar recuos e afastamentos se a laje do 1º subsolo ficar até **0,50 m** acima do passeio e sem aberturas para a rua (art. 84, IV, alterado pela LC 465/2024: conferir a redação nova). Precisa ficar ≥ 2 m acima do lençol freático (laudo de sondagem; dispensado até 500 m² construídos).
 
@@ -149,9 +154,9 @@ Os 20% restantes podem ser de outras faixas. A venda das unidades a famílias da
 - **Contrapartida mitigatória** (só acima de 200 unidades, com EIV): obras equivalentes a 3% (Tipo A), 3,5% (Tipo B) ou 4% (EHMP) do custo da obra, calculado pelo **CUB R8-N** desonerado × área total.
 - Garantia das obras do TAC (dinheiro, hipoteca, seguro ou fiança) antes do alvará.
 
-**Benefícios fiscais** (só Tipos A e B): art. 3º da Lei 13.580/2009 (Plano de Incentivos a Projetos Habitacionais Populares), que, pelo que se sabe, isenta ISS e ITBI. Isenção de taxas e emolumentos (roteiro da Cohab). **Texto da Lei 13.580 a conferir.**
+**Benefícios fiscais** (só Tipos A e B): art. 3º da Lei 13.580/2009, conferido no texto oficial. Para compradores de até 6 salários mínimos cadastrados na SEHAB ou na Cohab: isenção de **taxas e emolumentos** (diretrizes, análise, aprovação e Habite-se), de **ITBI na primeira venda** e de **ISS da obra** (do protocolo ao Habite-se). IPTU isento para MCMV até 3 salários mínimos (LC 558/2025). → reanálise, §2.6.
 
-**Outorga onerosa:** a LC 312 não fala. O Plano Diretor isenta habitação de interesse social, e o PLC 42/2026 mantém a isenção (notícia de out/2026). **A conferir na LC 189** (lacuna C4).
+**Outorga onerosa:** a LC 312 não fala. O Plano Diretor (arts. 60 e 62) define EHIS como unidades para as Faixas 1 e 2 do MCMV e dá isenção de outorga se 5% a 30% das unidades forem da Faixa 1; a LC 208 (art. 184, I) isenta EHIS. O PLC 42/2026 foi vetado; o PLC 98/2026 mantém a isenção. Tipo A: isento; EHMP: paga; **Tipo B: a confirmar** (lacuna C4, → reanálise, §2.4).
 
 **Como se aprova** (Roteiro EHIS-Cohab; Decreto 22.237/2022; fluxo de set/2026):
 1. **Certidão Informativa da Cohab**: grátis, pedida por e-mail com carta de intenções, KMZ do terreno e procuração; sai em até 15 dias úteis e vale 6 meses. Traz diretrizes e restrições da área.
@@ -178,7 +183,7 @@ E devolve: **nº máximo de unidades = menor entre CA, densidade, envelope e vag
 |---|---|---|
 | Vagas de carro | **1 por unidade** (ZC4: dispensado) | Roteiro HMV; Anexo V, Tab. 1 |
 | Moto/bicicleta | 1 a cada 20 unidades, **somadas** ao mínimo | Roteiro HMV; LC 465/2024 |
-| Rotativa/visitantes | 1 a cada 20 unidades. **Facultativa desde a LC 465/2024** (conferir) | Roteiro HMV; LC 465/2024 |
+| Rotativa/visitantes | 1 a cada 20 unidades, **obrigatória** (a dispensa da LC 465/2024, art. 98, §4º, vale só para uso não residencial) | Roteiro HMV; LC 465/2024 |
 | PCD | 2% do total, **incluídas** no mínimo | Roteiro HMV; Res. 02/2020 |
 | Idoso | Lei Municipal 14.990/2015, incluídas no mínimo (percentual a confirmar) | art. 97, §6º |
 | Vaga pequena ("P") | no máximo **50%** das vagas | art. 97, §3º |
@@ -263,14 +268,16 @@ Lote de 30 × 50 m (1.500 m²) em ZM2, meio de quadra, CA básico 1. Ordem de gr
 | L01 | Nas fórmulas acima de 37/58 m, "h" é a altura do prédio inteiro ou de cada trecho? | prédio inteiro | SEPLURB / arquiteto |
 | L02 | Densidade com número fracionário: arredonda para baixo? | para baixo | SEPLURB |
 | C1 | No regime Cohab, o afastamento de 3 m vale desde o térreo ou só acima de 10 m, como na LC 208? | desde o térreo | Cohab (Certidão Informativa) |
-| C2 | No regime Cohab, o teto de altura da ZM1 (23 m) e da ZM2 (37 m) continua valendo? | continua (até confirmar pelo caso real do §4.2) | Cohab |
+| C2 | No regime Cohab, o teto de altura da ZM1 (23 m) e da ZM2 (37 m) continua valendo? | continua, mas **tende a não valer**: LC 312, art. 31, VIII ("independentemente das limitações do zoneamento") + caso real de 17 andares; falta a zona do caso | Cohab |
 | C3 | A densidade de 1.500 UH/ha vale para EHMP-Cohab? | não (usa a da zona) | Cohab |
-| C4 | EHIS-Cohab e EHMP-Cohab pagam outorga onerosa sobre o CA acima do básico? | EHIS isento; EHMP paga | LC 189 + Cohab |
+| C4 | EHIS-Cohab e EHMP-Cohab pagam outorga onerosa sobre o CA acima do básico? | Tipo A isento (com 5–30% na Faixa 1); EHMP paga; **Tipo B a confirmar** | Cohab (LC 189 já lida) |
 | C5 | No regime Cohab, vale o limite de 50% de vagas pequenas? | vale | Cohab / Emdec |
 | C6 | EHIS-Cohab em zona sem HMV (ZR): permitido? | não | Cohab |
 | C7 | Contrapartida de 2%: arredonda para cima? | para cima | Cohab |
-| V1 | Vaga rotativa/visitante continua obrigatória depois da LC 465/2024? | obrigatória | SEPLURB |
+| V1 | Vaga rotativa/visitante continua obrigatória depois da LC 465/2024? | **resolvida: obrigatória** (dispensa só para não residencial) | — |
 | V2 | Dimensões e larguras de manobra do regime geral (tabelas dos arts. 97 e 103) | as da LC 312 | texto consolidado |
+
+Lacunas novas (Código de Obras, outorga, remembramento, MCMV): CO1–CO3, O1–O3, E1, R1, M1 e A1 em [`reanalise-legislacao-e-ospa.md`](reanalise-legislacao-e-ospa.md), §3.
 
 ---
 
