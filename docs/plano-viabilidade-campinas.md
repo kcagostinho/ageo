@@ -421,6 +421,8 @@ Detalhe técnico: as citações automáticas da API não funcionam junto com sa�
 
 ## 8. Interface (`web/estudo.html`)
 
+> A experiência de uso (telas no padrão da OSPA Place, design system da AGEO, jornadas e estados) está em [`ux-viabilidade.md`](ux-viabilidade.md), com um protótipo clicável em [`viabilidade/ux/prototipo.html`](../viabilidade/ux/prototipo.html). Esta seção fica como lista do que a interface precisa ter.
+
 - **Mapa** (Leaflet, que lê WMS nativamente): base OSM, foto aérea, camadas de Campinas com liga/desliga, clique no lote (zona + código cartográfico), soma de lotes vizinhos, desenho de vértices.
 - **Painel da zona:** zona, macrozona, sobreposições, tipologias permitidas e parâmetros com o ⚖ de cada um. Lacunas em destaque.
 - **Envelope 3D:** o volume máximo do lote, transparente, girável no celular, com o prédio proposto dentro e as cotas de cada recuo e afastamento.

@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1C48A4">
+<title>AGEO Terrenos · protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Protótipo de UX do estudo de terreno. Design system AGEO (o mesmo do Leitor, obra.html):
+   azul Shark Blue nas ações, laranja Lava Orange pouco (selecionado, pendências), neutros, linhas finas, cantos de 4 px.
+   Números de um lote FICTÍCIO; preços e custos ilustrativos. Nada aqui é o motor. */
+:root{
+  color-scheme:light;
+  --brand:#1C48A4; --brand-d:#163A85; --brand-50:#EDF1FA; --brand-100:#D6DFF2; --accent:#EB6D4E; --accent-tx:#C4502F; --accent-50:#FDF0EC;
+  --bg:#FAFAF8; --side:#F3F2EF; --surf:#FFFFFF; --stage:#EEEDEA;
+  --line:#E4E2DD; --line2:#D5D2CB; --tx:#1D1C1A; --mut:#67655F; --faint:#99968E; --hover:#EAE8E3;
+  --ok:#3E7A55; --ok-50:#EAF3ED;
+  --r:4px;
+  --font:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--stage);color:var(--tx);font:13px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12px}
+
+/* ---------- página (a "prancheta") ---------- */
+.pg{max-width:1320px;margin:0 auto;padding:24px 16px 56px}
+.intro{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+.intro .lg{background:var(--brand);border-radius:var(--r);padding:10px 14px;display:flex}
+.intro .lg img{height:26px;display:block}
+.intro h1{font-size:18px;font-weight:600;margin:0 0 4px}
+.intro p{margin:0;color:var(--mut);max-width:780px}
+.warn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--accent-tx);background:var(--accent-50);border:1px solid #F6D3C8;border-radius:var(--r);padding:3px 8px}
+.sect{font-size:12px;font-weight:500;color:var(--mut);margin:26px 0 10px;display:flex;align-items:center;gap:10px}
+.sect::after{content:"";flex:1;height:1px;background:var(--line2)}
+.fit{position:relative;width:100%}
+.board{background:var(--surf);border:1px solid var(--line2);border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+
+/* ---------- computador ---------- */
+.desk{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;display:grid;grid-template-columns:72px 400px 1fr}
+.rail{background:var(--brand);color:#fff;display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.rail .lgm{width:52px;margin:2px 0 14px;display:block}
+.rail button{width:64px;padding:8px 0 7px;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;color:rgba(255,255,255,.78);position:relative}
+.rail button svg{width:20px;height:20px}
+.rail button:hover{background:rgba(255,255,255,.08)}
+.rail button[aria-current=page]{background:rgba(255,255,255,.14);color:#fff;font-weight:500}
+.rail button[aria-current=page]::before{content:"";position:absolute;left:-4px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--accent)}
+.rail .new{background:#fff;color:var(--brand);width:40px;height:40px;padding:0;justify-content:center;border-radius:var(--r);margin-bottom:10px}
+.rail .new:hover{background:#fff}
+.rail .sp{flex:1}
+.drawer{background:var(--surf);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.dh{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:56px 1fr;gap:12px}
+.thumb{width:56px;height:56px;border:1px solid var(--line);border-radius:var(--r);background:var(--side);display:block}
+.dh .nm{font-weight:600;font-size:15px;line-height:1.25}
+.dh .mt{color:var(--mut);font-size:12px;margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line2);border-radius:3px;padding:0 6px;line-height:18px;color:var(--mut);background:var(--surf);white-space:nowrap}
+.chip.z{color:var(--brand);border-color:var(--brand-100);background:var(--brand-50);font-weight:500}
+.chip.o{color:var(--accent-tx);border-color:#F6D3C8;background:var(--accent-50)}
+.chip.g{color:var(--ok);border-color:#CFE3D6;background:var(--ok-50)}
+.acts{grid-column:1/-1;display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--surf);border-radius:var(--r);padding:6px 10px;font-size:12.5px;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:hover{background:var(--brand-d)}
+.rbar{display:grid;grid-template-columns:1.05fr .8fr .95fr 1.3fr 1fr;border-bottom:1px solid var(--line);background:var(--bg)}
+.rbar>div{padding:9px 10px 8px;border-right:1px solid var(--line);min-width:0}
+.rbar>div:last-child{border-right:0}
+.rbar .l{font-size:11px;color:var(--mut);white-space:nowrap}
+.rbar .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.rbar .s{font-size:11px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar .hero .v{color:var(--brand)}
+.tabsx{display:flex;gap:0;justify-content:space-between;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;padding:0 6px;scrollbar-width:none}
+.tabsx::-webkit-scrollbar{display:none}
+.tabsx button{padding:10px 4px;font-size:12px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabsx button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand);font-weight:500}
+.dbody{flex:1;overflow:auto;padding:14px 16px 18px}
+.dfoot{border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center;background:var(--bg)}
+.dfoot b{font-weight:500;color:var(--tx)}
+.dfoot .dotp{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.lnk{color:var(--brand);text-decoration:underline;text-decoration-color:var(--brand-100);text-underline-offset:3px;cursor:pointer}
+h4{font-size:11px;color:var(--faint);font-weight:500;margin:16px 0 6px;letter-spacing:.01em}
+h4:first-child{margin-top:0}
+
+/* resultado grande e "quem manda" */
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.big .n{font-size:34px;font-weight:600;letter-spacing:-.02em;color:var(--brand);font-variant-numeric:tabular-nums;line-height:1}
+.big .u{font-size:15px;font-weight:500}
+.manda{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lims{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.lim{display:grid;grid-template-columns:86px 1fr 34px;gap:8px;align-items:center;font-size:12.5px}
+.lim .k{color:var(--mut)}
+.lim .b{height:8px;background:var(--side);border-radius:2px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+.lim .b i{display:block;height:100%;background:var(--line2);border-radius:2px}
+.lim.on .b i{background:var(--brand)}
+.lim.on .k{color:var(--tx);font-weight:500}
+.lim .v{text-align:right;font-variant-numeric:tabular-nums}
+.lim.on .v{font-weight:600;color:var(--brand)}
+
+table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12.5px}
+.t th{font-weight:500;color:var(--mut);font-size:11.5px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--side);white-space:nowrap}
+.t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.t tr:last-child td{border-bottom:0}
+.t .r{text-align:right;white-space:nowrap}
+.t tr.sel td{background:var(--brand-50)}
+.t tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--accent);color:var(--brand);font-weight:500}
+.t tr.x{cursor:pointer}
+.t tr.x:hover td{background:var(--hover)}
+.t .src{color:var(--faint);font-size:11.5px;display:block;margin-top:1px}
+.t .tot td{font-weight:600;border-top:1px solid var(--line2)}
+.tbox{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+
+.list{border:1px solid var(--line);border-radius:var(--r)}
+.list .it{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:9px 11px;border-bottom:1px solid var(--line);align-items:start}
+.list .it:last-child{border-bottom:0}
+.list .it .d{color:var(--mut);font-size:12px;margin-top:1px}
+.st{width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--line2);flex:none}
+.st.ok{background:var(--ok)} .st.w{background:var(--accent)} .st.n{background:var(--line2)}
+.note{color:var(--mut);font-size:12px;margin-top:10px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r)}
+.kv>div{padding:9px 10px;border-right:1px solid var(--line)}
+.kv>div:last-child{border-right:0}
+.kv .l{font-size:11px;color:var(--mut)} .kv .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12.5px}
+.ctl input[type=range]{flex:1;accent-color:var(--brand)}
+.ctl .lbl{color:var(--mut);white-space:nowrap}
+.ctl b{min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
+.lvl{display:grid;grid-template-columns:72px 1fr 40px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
+.lvl .b{height:10px;background:var(--side);border-radius:2px;overflow:hidden;display:flex}
+.lvl .b i{display:block;height:100%;background:var(--brand);opacity:.75;border-right:1px solid #fff}
+.lvl .v{text-align:right;font-variant-numeric:tabular-nums}
+.figure{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);display:block;width:100%}
+
+/* ---------- mapa ---------- */
+.mapw{position:relative;background:#E8E6E1;overflow:hidden}
+.mapw>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;display:flex;gap:8px;align-items:center}
+.srch{display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);padding:0 10px;height:36px;width:330px;color:var(--mut);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.srch span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 11px;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);font-size:12.5px;box-shadow:0 1px 3px rgba(0,0,0,.06);white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;background:var(--surf);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.seg button{padding:0 11px;height:34px;font-size:12.5px;border-right:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--brand-50);color:var(--brand);font-weight:500}
+.glob{position:absolute;right:16px;top:62px;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);padding:10px 12px;display:grid;grid-template-columns:auto auto;gap:8px 10px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.glob .lb{font-size:11px;color:var(--mut)}
+.glob .seg{box-shadow:none}
+.glob .seg button{height:30px;padding:0 9px;font-size:12px}
+.banner{grid-column:1/-1;max-width:300px;background:#FFF8E6;border:1px solid #EFD9A6;color:#6B4A07;border-radius:var(--r);padding:6px 9px;font-size:11.5px;display:none}
+.ind{position:absolute;left:16px;top:62px;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 2px 10px rgba(0,0,0,.08);width:250px}
+.ind .hd0{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--mut)}
+.ind .hd0 b{font-weight:500;color:var(--tx)}
+.ind .g{display:grid;grid-template-columns:1fr 1fr}
+.ind .g>div{padding:7px 10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ind .g>div:nth-child(2n){border-right:0}
+.ind .g>div:nth-last-child(-n+2){border-bottom:0}
+.ind .l{font-size:11px;color:var(--mut)}
+.ind .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.banner.on{display:block}
+.legend{position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:var(--r);padding:9px 11px;font-size:12px;display:flex;flex-direction:column;gap:5px;min-width:190px}
+.legend .t0{color:var(--mut);font-size:11px}
+.lgi{display:flex;align-items:center;gap:8px}
+.sw{width:14px;height:10px;border-radius:2px;flex:none;display:inline-block}
+.mctl{position:absolute;right:16px;bottom:16px;display:flex;gap:8px;align-items:flex-end}
+.stack{display:flex;flex-direction:column;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stack button{width:36px;height:34px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);font-size:12px}
+.stack button:last-child{border-bottom:0}
+.stack button[aria-pressed=true]{background:var(--brand);color:#fff;font-weight:500}
+.base{width:56px;height:56px;border-radius:var(--r);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);background:linear-gradient(135deg,#9FB08A,#6E7F63 55%,#C9C2AE);display:flex;align-items:flex-end;justify-content:center;color:#fff;font-size:10px;padding-bottom:3px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(29,28,26,.82);color:#fff;font-size:12px;border-radius:var(--r);padding:5px 10px;white-space:nowrap}
+
+/* ---------- celular ---------- */
+.phones{display:flex;flex-wrap:wrap;gap:24px}
+.ph{width:360px;max-width:100%}
+.ph .cap{font-size:12px;color:var(--mut);margin:0 0 8px 2px}
+.phone{width:100%;height:740px;border:1px solid var(--line2);border-radius:26px;overflow:hidden;position:relative;background:#E8E6E1;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.ptop{position:absolute;left:0;right:0;top:0;height:52px;background:var(--brand);color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;z-index:3}
+.ptop img{height:20px;display:block}
+.ptop .ob{font-weight:600;font-size:14px;border-left:1px solid rgba(255,255,255,.3);padding-left:12px}
+.pmap{position:absolute;left:0;right:0;top:52px;bottom:60px}
+.pmap svg{width:100%;height:100%;display:block}
+.psrch{position:absolute;left:10px;right:10px;top:62px;display:flex;gap:8px;z-index:2}
+.psrch .srch{width:auto;flex:1;height:40px}
+.psrch .fbtn{height:40px;width:40px;padding:0;justify-content:center}
+.peek{position:absolute;left:10px;right:10px;bottom:70px;background:var(--surf);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.1);z-index:2;text-align:left;width:auto}
+.peek .bar0{width:3px;align-self:stretch;background:var(--accent);border-radius:2px}
+.peek .tx{flex:1;min-width:0}
+.peek .a{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek .b{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek .v{font-weight:600;font-size:18px;color:var(--brand);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;line-height:1.1}
+.peek .v small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.ptab{position:absolute;left:0;right:0;bottom:0;height:60px;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:4}
+.ptab button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--mut);position:relative}
+.ptab button svg{width:21px;height:21px}
+.ptab button[aria-current=page]{color:var(--brand);font-weight:500}
+.ptab button[aria-current=page]::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--accent)}
+.scrim{position:absolute;inset:0;background:rgba(20,20,20,.32);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:14px 14px 0 0;z-index:6;max-height:86%;overflow:auto;padding:22px 14px 16px;box-shadow:0 -4px 20px rgba(0,0,0,.12)}
+.sheet::before{content:"";position:absolute;left:50%;top:7px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line2)}
+.sheet .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sheet .hd .nm{font-weight:600;font-size:15px;flex:1;min-width:0}
+.sheet .row{display:flex;justify-content:space-between;align-items:center;min-height:40px;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+.sheet .row:last-child{border-bottom:0}
+.sheet .row .k{color:var(--mut)}
+.sheet .row .v{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.sheet h4{font-size:12px;margin:16px 0 6px}
+.sheet .lim{font-size:13.5px;grid-template-columns:92px 1fr 36px}
+.rgs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.rgs::-webkit-scrollbar{display:none}
+.rgs button{flex:none;border:1px solid var(--line2);border-radius:var(--r);padding:6px 9px;text-align:left;background:var(--surf)}
+.rgs button .a{display:block;font-size:11px;color:var(--mut);white-space:nowrap}
+.rgs button .b{display:block;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.rgs button[aria-pressed=true]{border-color:var(--brand);background:var(--brand-50)}
+.rgs button[aria-pressed=true] .b{color:var(--brand)}
+.sheet .acts2{display:flex;gap:8px;margin-top:14px}
+.sheet .acts2 .btn{flex:1;justify-content:center;height:42px;font-size:14px}
+.sheet .list .it{font-size:13.5px}
+.why .eq{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px 11px;line-height:1.6;white-space:pre-wrap}
+.why .law{border-left:3px solid var(--brand);padding:2px 0 2px 10px;margin:6px 0;font-size:13.5px}
+.why .law .src{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.why .lac{border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:6px 0;font-size:13.5px}
+.why .tip{background:var(--brand-50);border:1px solid var(--brand-100);color:var(--brand-d);border-radius:var(--r);padding:9px 11px;font-size:13.5px;margin-top:10px}
+
+@media (max-width:760px){
+  .pg{padding:16px 16px 40px}
+  .intro h1{font-size:16px}
+  .phone{height:700px}
+}
+</style>
+</head>
+<body>
+<div class="pg">
+
+  <div class="intro">
+    <div class="lg"><img src="data:image/png;base64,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" alt="AGEO"></div>
+    <div>
+      <h1>AGEO Terrenos · protótipo de UX</h1>
+      <p>Telas no padrão da OSPA Place (mapa 3D, trilho de ícones, gaveta do estudo, indicadores à vista), no design system da AGEO. Clique nas chaves de <b>Regime</b> e <b>Lei</b> no mapa, nas abas da gaveta e no slider de subsolos.</p>
+      <span class="warn"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Lote fictício (30 × 50 m, ZM2). Preços e custos ilustrativos. Não é o motor.</span>
+    </div>
+  </div>
+
+  <div class="sect">Computador · estudo completo</div>
+  <div class="fit" id="fitDesk">
+    <div class="board desk" id="desk">
+      <nav class="rail" aria-label="Navegação">
+        <img class="lgm" src="data:image/png;base64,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" alt="AGEO">
+        <button class="new" title="Novo estudo"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 14l6-6 10 10"/></svg>Estudo</button>
+        <button><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Estudos</button>
+        <button><svg class="i" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg>Camadas</button>
+        <button><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg>Leis<span id="lacBadge"></span></button>
+        <div class="sp"></div>
+        <button><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg>Ajuda</button>
+      </nav>
+
+      <aside class="drawer" aria-label="Estudo do lote">
+        <div class="dh">
+          <svg class="thumb" id="thumb" viewBox="0 0 56 56"></svg>
+          <div>
+            <div class="nm">Lote exemplo</div>
+            <div class="mt num">1.500 m² · 30 × 50 m · meio de quadra</div>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chip z">ZM2</span><span class="chip">CA básico 1</span><span class="chip">lote antigo</span></div>
+          </div>
+          <div class="acts">
+            <button class="btn pri"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h8M8 21v-7h8v7"/></svg>Salvar</button>
+            <button class="btn"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartilhar</button>
+            <button class="btn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
+          </div>
+        </div>
+        <div class="rbar" id="rbar"></div>
+        <div class="tabsx" role="tablist" id="tabs"></div>
+        <div class="dbody" id="dbody"></div>
+        <div class="dfoot" id="dfoot"></div>
+      </aside>
+
+      <section class="mapw" aria-label="Mapa">
+        <svg id="map" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="ov" style="left:16px;top:16px">
+          <div class="srch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Endereço, código cartográfico ou coordenada</span></div>
+          <button class="fbtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>Estou no terreno</button>
+        </div>
+        <div class="ov" style="right:16px;top:16px">
+          <div class="seg" id="modo">
+            <button aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="m4 4 7 16 2-7 7-2z"/></svg>Clicar lote</button>
+            <button aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 20 8 6l9 3 3 9zM4 20l4-14"/><circle cx="4" cy="20" r="1.5"/><circle cx="8" cy="6" r="1.5"/><circle cx="17" cy="9" r="1.5"/></svg>Desenhar</button>
+            <button aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h8v14H3zM13 5h8v14h-8z"/><path d="M9 12h6"/></svg>Juntar lotes</button>
+            <button aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 20V9M7 13l5-5 5 5M5 4h14"/></svg>Importar</button>
+          </div>
+        </div>
+        <div class="glob">
+          <span class="lb">Regime</span><div class="seg" id="segReg"></div>
+          <span class="lb">Lei</span><div class="seg" id="segCen"></div>
+          <div class="banner" id="banner"><b>Cenário PLC 98/2026</b>, em tramitação desde 17/11/2026. Não é a lei em vigor: usa as densidades e a outorga do projeto.</div>
+        </div>
+        <div class="ind" id="ind"></div>
+        <div class="legend">
+          <span class="t0">Legenda</span>
+          <span class="lgi"><i class="sw" style="background:#FDF0EC;box-shadow:inset 0 0 0 2px #EB6D4E"></i>Lote escolhido</span>
+          <span class="lgi"><i class="sw" style="background:rgba(28,72,164,.12);box-shadow:inset 0 0 0 1px rgba(28,72,164,.6)"></i>Volume máximo (envelope)</span>
+          <span class="lgi"><i class="sw" style="background:#1C48A4"></i>Prédio proposto</span>
+          <span class="lgi"><i class="sw" style="background:#E9EDF6;box-shadow:inset 0 0 0 1px #C9D2E6"></i>ZM2 · <i class="sw" style="background:#F1F1EA;box-shadow:inset 0 0 0 1px #DCDCCC"></i>ZM1</span>
+          <span class="lgi"><i class="sw" style="background:rgba(77,155,140,.25)"></i>Córrego e APP</span>
+          <span class="lgi"><i class="sw" style="background:#fff;border-radius:50%;width:10px;box-shadow:inset 0 0 0 2px #8C8880"></i>Lançamento (R$/m²)</span>
+        </div>
+        <div class="mctl">
+          <div class="base">Foto</div>
+          <div class="stack"><button aria-pressed="false">2D</button><button aria-pressed="true">3D</button></div>
+          <div class="stack">
+            <button title="Bússola"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 4 9-4 9-4-9z"/><path d="m12 3 4 9H8z" fill="currentColor" stroke="none" opacity=".35"/></svg></button>
+            <button title="Aproximar"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button title="Afastar"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <button title="Régua"><svg class="i" viewBox="0 0 24 24"><path d="m3 17 14-14 4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sect">Celular · no terreno</div>
+  <div class="phones" id="phones"></div>
+
+</div>
+
+<script>
+"use strict";
+/* ================= dados do exemplo (fictício) ================= */
+const P={area:1500,frente:30,prof:50,priv:45,fator:1.08,aptos:8,pap:2.88,terreo:8,porSub:55,
+  vmt:500,escal:0.40,fpPLC:0.10,cub:2100,custoM2:2300,terreno:2e6,preco:7000,margemAlvo:0.15,nc:1.12};
+const R={
+  mercado:{nome:"Mercado",lei:"LC 208/2018",longo:"Mercado (LC 208/2018)",preco:7000,ca:2,dens:{vigente:440,plc98:600},alt:37,vagas:"mercado",out:"paga",cs:"paga",contr:0,
+    env:[{u0:0,u1:30,v0:5,v1:50,z0:0,z1:10},{u0:3,u1:27,v0:5,v1:44,z0:10,z1:37}],pr:{u0:3,u1:27,v0:9,v1:29}},
+  cohabB:{nome:"Cohab B",lei:"LC 312/2021",longo:"EHIS-Cohab Tipo B (LC 312/2021)",preco:5800,ca:3,dens:{vigente:1500,plc98:1500},alt:37,altLac:true,vagas:"cohab",out:"confirmar",cs:"confirmar",contr:0.02,
+    env:[{u0:3,u1:27,v0:5,v1:47,z0:0,z1:37}],pr:{u0:3,u1:27,v0:9,v1:29}},
+  cohabA:{nome:"Cohab A",lei:"LC 312/2021",longo:"EHIS-Cohab Tipo A (LC 312/2021)",preco:5200,ca:3,dens:{vigente:1500,plc98:1500},alt:37,altLac:true,vagas:"cohab",out:"isento",cs:"isento",contr:0.02,
+    env:[{u0:3,u1:27,v0:0,v1:47,z0:0,z1:37}],pr:{u0:3,u1:27,v0:4,v1:24}},
+  ehmp:{nome:"EHMP",lei:"LC 312/2021",longo:"EHMP-Cohab (LC 312/2021)",preco:6500,ca:3,dens:{vigente:440,plc98:600},densLac:true,alt:37,altLac:true,vagas:"cohab",out:"paga",cs:"paga",contr:0.02,
+    env:[{u0:3,u1:27,v0:5,v1:47,z0:0,z1:37}],pr:{u0:3,u1:27,v0:9,v1:29}}
+};
+const LIMN={ca:"CA",dens:"Densidade",env:"Envelope",vagas:"Vagas"};
+const LIMTX={ca:"limitado pelo CA",dens:"limitado pela densidade",env:"limitado pela altura",vagas:"limitado pelas vagas"};
+const LIMC={ca:"pelo CA",dens:"pela densidade",env:"pela altura",vagas:"pelas vagas"};
+const LIMA={ca:"o CA",dens:"a densidade",env:"a altura",vagas:"as vagas"};
+const S={reg:"mercado",cen:"vigente",sub:1,tab:"resumo"};
+
+/* ================= conta ================= */
+function maxU(ok){let u=0;while(u<2000&&ok(u+1))u++;return u}
+function calc(rk,cen,sub){
+  const r=R[rk], uhA=P.priv*P.fator, comp=r.ca*P.area;
+  const lim={};
+  lim.ca=Math.floor(comp/uhA+1e-9);
+  lim.dens=Math.floor(r.dens[cen]*P.area/1e4+1e-9);
+  const andMax=Math.floor(r.alt/P.pap);
+  lim.env=andMax*P.aptos;
+  const cabem=P.terreo+sub*P.porSub;
+  lim.vagas=r.vagas==="mercado"?maxU(u=>u+Math.ceil(u/20)<=cabem):2*cabem;
+  const ord=["ca","dens","env","vagas"];
+  const manda=ord.reduce((a,k)=>lim[k]<lim[a]?k:a,"ca");
+  const uh=lim[manda];
+  const segundo=ord.filter(k=>k!==manda).reduce((a,k)=>lim[k]<lim[a]?k:a,ord.find(k=>k!==manda));
+  const andares=Math.ceil(uh/P.aptos), altura=andares*P.pap;
+  const vagasExig=r.vagas==="mercado"?uh+Math.ceil(uh/20):Math.ceil(uh/2);
+  const contr=Math.ceil(uh*r.contr-1e-9), vend=uh-contr;
+  const compU=uh*uhA, cau=compU/P.area, exc=Math.max(0,cau-1);
+  const outV=exc*P.area*P.vmt*P.escal, outP=exc*P.area*P.vmt*P.fpPLC;
+  const out=r.out==="isento"?0:(cen==="vigente"?outV:outP);
+  const act=compU*P.nc+sub*P.area;
+  const eiv=uh>200, csRate=eiv?0:(uh<=50?0.005:0.008);
+  const cs=r.cs==="isento"?0:act*P.cub*csRate;
+  const obra=act*P.custoM2, vgv=vend*P.priv*r.preco, abat=vgv*0.10, desp=vgv*0.04;
+  const custos=obra+P.terreno+out+cs+desp, lucro=vgv-abat-custos;
+  const terrMax=(vgv-abat)-(custos-P.terreno)-P.margemAlvo*vgv;
+  const I=Math.max(3,3+0.7*(andares-8)), A=Math.max(3,3+0.35*(andares-14));
+  return {r,rk,cen,sub,lim,manda,segundo,uh,andares,andMax,altura,cabem,vagasExig,contr,vend,comp,compU,cau,outV,outP,out,act,cs,csRate,eiv,obra,vgv,abat,desp,custos,lucro,
+    margem:lucro/vgv,roi:lucro/custos,terrMax,terrUH:terrMax/uh,I,A};
+}
+function alertas(c){
+  const a=[];
+  if(c.manda==="vagas"){const n=calc(c.rk,c.cen,c.sub+1);a.push({s:"w",t:`Com ${c.sub+1} subsolos, cabem ${n.uh} apartamentos`,d:`O limite passa a ser ${LIMA[n.manda]}. Mexa no slider da aba Vagas.`})}
+  if(c.andares>8)a.push({s:"w",t:`Acima do 8º andar, quarto e sala não podem dar para a divisa lateral`,d:`Espaço I de ${f1(c.I)} m no ${c.andares}º andar, maior que o afastamento de 3 m (Código de Obras, arts. 69–72). Como a Prefeitura confere isso: a confirmar (CO1).`,lac:"CO1"});
+  if(c.r.altLac)a.push({s:"w",t:"Teto de 37 m mantido até a Cohab confirmar",d:`A LC 312, art. 31, VIII, sugere que não vale ("independentemente das limitações do zoneamento"). Viracopos limita de qualquer jeito (lacuna C2).`,lac:"C2"});
+  if(c.r.densLac)a.push({s:"w",t:"Densidade da zona, não a de 1.500 UH/ha",d:"A LC 312 cita 1.500 UH/ha só para EHIS-Cohab. Leitura conservadora (lacuna C3).",lac:"C3"});
+  if(c.r.out==="confirmar")a.push({s:"w",t:"Outorga do Tipo B: conta como se pagasse",d:"Tipo B fica parte dentro, parte fora da definição de EHIS (lacunas C4 e O3).",lac:"C4"});
+  if(c.sub>0)a.push({s:"n",t:"Subsolo: laudo de sondagem do lençol",d:"Escavação acima de 2 m exige laudo e não pode rebaixar o lençol (LC 465/2024, art. 73, §2º)."});
+  if(c.eiv)a.push({s:"w",t:"Mais de 200 apartamentos: EIV obrigatório",d:"LC 560/2025."});
+  return a;
+}
+
+/* ================= formato ================= */
+const nf0=new Intl.NumberFormat("pt-BR",{maximumFractionDigits:0}), nf1=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
+const n0=v=>nf0.format(v), f1=v=>nf1.format(v);
+const pct=v=>nf1.format(v*100)+"%";
+function brl(v){const a=Math.abs(v);if(a>=1e6)return "R$ "+nf1.format(v/1e6)+" mi";if(a>=1e3)return "R$ "+nf0.format(v/1e3)+" mil";return "R$ "+nf0.format(v)}
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+/* ================= cidade isométrica ================= */
+/* Unidades em metros. Na tela, 1 m ≈ 2,4 px nos dois mapas, então os textos usam ~5 unidades. */
+const CO=Math.cos(Math.PI/6);
+const pj=(x,y,z)=>[(x-y)*CO,(x+y)*0.5-z];
+const pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const ST=16, BX=140, BY=100, FS=5;
+const LOT={x0:1*(BX+ST)+56,y0:1*(BY+ST)+BY-50}; LOT.x1=LOT.x0+30; LOT.y1=LOT.y0+50; // frente para a rua em y1
+const LC={x:(LOT.x0+LOT.x1)/2,y:(LOT.y0+LOT.y1)/2};
+const PARK={i:0,j:1}; // quadra de APP com córrego
+const CITY=(function(){
+  const rnd=rng(11), blocks=[], lots=[], bld=[];
+  const zoneOf=(i,j)=>(i===PARK.i&&j===PARK.j)?"APP":(i>=2&&j<=1)?"ZM1":"ZM2";
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+    const bx=i*(BX+ST), by=j*(BY+ST), z=zoneOf(i,j);
+    blocks.push({x0:bx,y0:by,x1:bx+BX,y1:by+BY,z});
+    if(z==="APP")continue;
+    for(const side of [0,1]){
+      let x=bx;
+      while(x<bx+BX-6){
+        let w=[12,12,15,15,20,25,30][Math.floor(rnd()*7)]; if(x+w>bx+BX)w=bx+BX-x;
+        const L={x0:x,x1:x+w,y0:side?by+BY-50:by,y1:side?by+BY:by+50};
+        const here=(i===1&&j===1&&side===1);
+        if(here&&x<LOT.x0&&x+w>LOT.x0){L.x1=LOT.x0;w=LOT.x0-x}
+        if(here&&x>=LOT.x0&&x<LOT.x1){x=LOT.x1;continue}
+        if(w<6){x+=w;continue}
+        lots.push(L);
+        const cx=(L.x0+L.x1)/2, cy=(L.y0+L.y1)/2;
+        const front=(cx+cy)>(LC.x+LC.y)+20 && Math.abs((cx-cy)-(LC.x-LC.y))<110;
+        const q=rnd();
+        let h=z==="ZM1"?3+rnd()*(q<.85?5:14):q<.6?4+rnd()*5:q<.85?10+rnd()*12:26+rnd()*26;
+        if(front)h=Math.min(h,3.5+rnd()*4);
+        const ins=1.5+rnd()*1.5, dep=h>20?22+rnd()*12:12+rnd()*16;
+        const yA=side?L.y1-3-dep:L.y0+3, yB=side?L.y1-3:L.y0+3+dep;
+        bld.push({x0:L.x0+ins,x1:L.x1-ins,y0:Math.max(L.y0+1,yA),y1:Math.min(L.y1-1,yB),z0:0,z1:h});
+        x+=w;
+      }
+    }
+  }
+  return {blocks,lots,bld};
+})();
+const LANC=[{x:262,y:58,p:"7,4",f:"F3"},{x:96,y:62,p:"6,8",f:"F2"},{x:200,y:262,p:"8,1",f:"F3"}];
+
+function face(a,fill,stroke,sw,extra){return `<polygon points="${pts(a)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw||.3}" ${extra||""}/>`}
+function boxFaces(b){
+  return {top:[pj(b.x0,b.y0,b.z1),pj(b.x1,b.y0,b.z1),pj(b.x1,b.y1,b.z1),pj(b.x0,b.y1,b.z1)],
+    px:[pj(b.x1,b.y0,b.z0),pj(b.x1,b.y1,b.z0),pj(b.x1,b.y1,b.z1),pj(b.x1,b.y0,b.z1)],
+    py:[pj(b.x0,b.y1,b.z0),pj(b.x1,b.y1,b.z0),pj(b.x1,b.y1,b.z1),pj(b.x0,b.y1,b.z1)],
+    nx:[pj(b.x0,b.y0,b.z0),pj(b.x0,b.y1,b.z0),pj(b.x0,b.y1,b.z1),pj(b.x0,b.y0,b.z1)],
+    ny:[pj(b.x0,b.y0,b.z0),pj(b.x1,b.y0,b.z0),pj(b.x1,b.y0,b.z1),pj(b.x0,b.y0,b.z1)]};
+}
+function solid(b,c){const f=boxFaces(b);return face(f.px,c[1],c[3],.25)+face(f.py,c[2],c[3],.25)+face(f.top,c[0],c[3],.25)}
+const lw=(u,v,z)=>[LOT.x0+u,LOT.y1-v,z]; // u ao longo da frente, v a partir da frente
+function lbox(e){return {x0:LOT.x0+e.u0,x1:LOT.x0+e.u1,y0:LOT.y1-e.v1,y1:LOT.y1-e.v0,z0:e.z0,z1:e.z1}}
+function tag(x,y,t,fill,col,anchorRight){
+  const w=t.length*FS*0.56+FS*1.4, h=FS*1.9, x0=anchorRight?x-w:x;
+  return `<g><rect x="${x0.toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx=".8" fill="${fill}" stroke="${fill==="#fff"?"rgba(28,72,164,.45)":"none"}" stroke-width=".3"/><text x="${(x0+FS*.7).toFixed(1)}" y="${(y+FS*.36).toFixed(1)}" font-size="${FS}" fill="${col}" font-weight="500">${esc(t)}</text></g>`;
+}
+function lotGroup(c){
+  const r=c.r; let s="";
+  s+=face([lw(0,0,0),lw(30,0,0),lw(30,50,0),lw(0,50,0)].map(p=>pj(...p)),"#FDF0EC","#EB6D4E",1);
+  const rf=r.env[0].v0;
+  if(rf>0)s+=`<polyline points="${pts([pj(...lw(0,rf,0)),pj(...lw(30,rf,0))])}" fill="none" stroke="#C4502F" stroke-width=".45" stroke-dasharray="1.6 1.2"/>`;
+  const env=r.env.map(lbox), envC="rgba(28,72,164,.07)", envS="rgba(28,72,164,.6)";
+  for(const b of env){const f=boxFaces(b);s+=face(f.nx,envC,envS,.35,'stroke-dasharray="2 1.5"')+face(f.ny,envC,envS,.35,'stroke-dasharray="2 1.5"')}
+  const p=lbox({...r.pr,z0:0,z1:c.altura}), f=boxFaces(p);
+  s+=face(f.px,"#1C48A4","#163A85",.3)+face(f.py,"#163A85","#163A85",.3)+face(f.top,"#3E66BE","#163A85",.3);
+  for(let k=1;k<c.andares;k++){const z=k*P.pap;s+=`<polyline points="${pts([pj(p.x1,p.y0,z),pj(p.x1,p.y1,z),pj(p.x0,p.y1,z)])}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width=".3"/>`}
+  for(const b of env){const ff=boxFaces(b);s+=face(ff.px,envC,envS,.4)+face(ff.py,envC,envS,.4)+face(ff.top,"rgba(28,72,164,.05)",envS,.4)}
+  const top=env[env.length-1], tp=pj(top.x1,top.y0+6,top.z1);
+  s+=tag(tp[0]+3,tp[1]-2,r.altLac?"37 m · mantido (C2)":"37 m · teto da ZM2","#fff","#163A85");
+  const pt=pj(p.x0,p.y1,c.altura);
+  s+=tag(pt[0]-3,pt[1]+4,`${c.andares} andares · ${n0(c.uh)} aptos`,"#1C48A4","#fff",true);
+  const a=pj(...lw(15,-2.5,0)), b=pj(...lw(32.5,25,0));
+  s+=`<text transform="translate(${a[0].toFixed(1)},${(a[1]+3).toFixed(1)}) rotate(30)" font-size="${FS*.85}" fill="#67655F" text-anchor="middle">30 m</text>`;
+  s+=`<text transform="translate(${b[0].toFixed(1)},${(b[1]+1.5).toFixed(1)}) rotate(-30)" font-size="${FS*.85}" fill="#67655F" text-anchor="middle">50 m</text>`;
+  return s;
+}
+function cityLayer(c){
+  let s="";
+  const W=4*(BX+ST)-ST, H=3*(BY+ST)-ST;
+  s+=face([pj(-200,-200,0),pj(W+200,-200,0),pj(W+200,H+200,0),pj(-200,H+200,0)],"#E6E3DD","none",0);
+  const ZF={ZM2:["#E9EDF6","#C9D2E6"],ZM1:["#F1F1EA","#DCDCCC"],APP:["#DCEBE6","#B9D6CD"]};
+  for(const b of CITY.blocks){const z=ZF[b.z];s+=face([pj(b.x0,b.y0,0),pj(b.x1,b.y0,0),pj(b.x1,b.y1,0),pj(b.x0,b.y1,0)],z[0],z[1],.4)}
+  for(const L of CITY.lots)s+=face([pj(L.x0,L.y0,0),pj(L.x1,L.y0,0),pj(L.x1,L.y1,0),pj(L.x0,L.y1,0)],"none","rgba(160,154,140,.4)",.22);
+  const bx=PARK.i*(BX+ST), by=PARK.j*(BY+ST);
+  const cr=[[bx+BX+6,by-14],[bx+BX-30,by+20],[bx+BX-70,by+40],[bx+BX-95,by+75],[bx+20,by+BY+20]];
+  s+=`<polyline points="${pts(cr.map(p=>pj(p[0],p[1],0)))}" fill="none" stroke="rgba(77,155,140,.22)" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s+=`<polyline points="${pts(cr.map(p=>pj(p[0],p[1],0)))}" fill="none" stroke="#4D9B8C" stroke-width="1"/>`;
+  const st=(x,y,rot,t)=>{const p=pj(x,y,0);return `<text transform="translate(${p[0].toFixed(1)},${(p[1]+1.4).toFixed(1)}) rotate(${rot})" font-size="${FS*.8}" fill="#8C8880" text-anchor="middle" letter-spacing=".05em">${t}</text>`};
+  s+=st(LOT.x0+62,LOT.y1+ST/2,30,"RUA EXEMPLO")+st(BX+ST/2,BY+ST+22,-30,"AV. DAS FLORES")+st(2*(BX+ST)-ST/2,BY+ST+70,-30,"RUA B")+st(LOT.x0+70,BY+ST/2,30,"RUA C")+st(bx+92,by+70,30,"APP · CÓRREGO");
+  const items=CITY.bld.map(b=>({k:(b.x0+b.x1)/2+(b.y0+b.y1)/2,s:solid(b,["#FFFFFF","#E9E7E2","#DAD7D0","#CDC9C1"])}));
+  items.push({k:LC.x+LC.y+12,s:lotGroup(c)});
+  items.sort((a,b)=>a.k-b.k);
+  for(const it of items)s+=it.s;
+  for(const L of LANC){const p=pj(L.x,L.y,0);s+=`<g><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6.5" fill="#fff" stroke="#8C8880" stroke-width="1"/><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6.5" fill="none" stroke="${L.f==="F2"?"#3E7A55":"#1C48A4"}" stroke-width="1" stroke-dasharray="1.6 1" opacity=".85"/><text x="${p[0].toFixed(1)}" y="${(p[1]+1.6).toFixed(1)}" font-size="${FS*.9}" text-anchor="middle" fill="#1D1C1A" font-weight="600">${L.p}</text><text x="${p[0].toFixed(1)}" y="${(p[1]+11.5).toFixed(1)}" font-size="${FS*.75}" text-anchor="middle" fill="#67655F">mil/m² · ${L.f}</text></g>`}
+  return s;
+}
+function viewBox(w,h,dz,dx){const p=pj(LC.x,LC.y,0);return `${(p[0]-(dx||0)-w/2).toFixed(1)} ${(p[1]-dz-h/2).toFixed(1)} ${w} ${h}`}
+
+/* ================= desenhos 2D ================= */
+function plantaLote(c){
+  const r=c.r, k=5.2, ox=40, oy=14, W=30*k, H=50*k;
+  const X=u=>ox+u*k, Y=v=>oy+H-v*k;
+  let s=`<svg class="figure" viewBox="0 0 330 ${H+58}" role="img" aria-label="Planta do lote">`;
+  s+=`<rect x="${ox}" y="${oy}" width="${W}" height="${H}" fill="#FDF0EC" stroke="#EB6D4E" stroke-width="2"/>`;
+  const e0=r.env[0], top=r.env[r.env.length-1];
+  if(e0.v0>0)s+=`<rect x="${ox}" y="${Y(e0.v0)}" width="${W}" height="${e0.v0*k}" fill="url(#hat)"/>`;
+  s+=`<defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#E7B3A3" stroke-width="1.4"/></pattern></defs>`;
+  s+=`<rect x="${X(top.u0)}" y="${Y(top.v1)}" width="${(top.u1-top.u0)*k}" height="${(top.v1-top.v0)*k}" fill="rgba(28,72,164,.06)" stroke="rgba(28,72,164,.6)" stroke-dasharray="4 3"/>`;
+  s+=`<rect x="${X(r.pr.u0)}" y="${Y(r.pr.v1)}" width="${(r.pr.u1-r.pr.u0)*k}" height="${(r.pr.v1-r.pr.v0)*k}" fill="#1C48A4" opacity=".85"/>`;
+  s+=`<text x="${X(15)}" y="${Y((r.pr.v0+r.pr.v1)/2)+4}" font-size="10" fill="#fff" text-anchor="middle" font-weight="500">torre 24 × 20 m</text>`;
+  s+=`<text x="${ox+W/2}" y="${oy+H+16}" font-size="10" fill="#67655F" text-anchor="middle">RUA EXEMPLO · frente 30 m</text>`;
+  s+=`<text transform="translate(${ox-8},${oy+H/2}) rotate(-90)" font-size="10" fill="#67655F" text-anchor="middle">divisa · 50 m</text>`;
+  const lab=(x,y,t,col)=>`<text x="${x}" y="${y}" font-size="9.5" fill="${col||"#163A85"}">${t}</text>`;
+  if(e0.v0>0)s+=lab(ox+W+5,Y(e0.v0/2)+3,`recuo ${e0.v0} m`,"#C4502F");
+  const mk=c.rk==="mercado";
+  s+=lab(ox+W+5,Y(top.v1)+(mk?14:8),mk?"fundo 6 m":"fundo 3 m");
+  s+=lab(ox+W+5,Y(top.v1)+(mk?26:20),mk?"(acima de 10 m)":"(desde o térreo)");
+  s+=lab(ox+W+5,Y(25),"laterais 3 m");
+  s+=lab(ox+W+5,Y(25)+12,mk?"(acima de 10 m)":"(desde o térreo; C1)");
+  s+=`<g transform="translate(${ox},${oy+H+30})" font-size="9.5" fill="#67655F"><rect width="10" height="8" fill="rgba(28,72,164,.08)" stroke="rgba(28,72,164,.6)" stroke-dasharray="3 2"/><text x="14" y="8">projeção do envelope</text><rect x="120" width="10" height="8" fill="#1C48A4"/><text x="134" y="8">prédio proposto</text><rect x="220" width="10" height="8" fill="url(#hat)" stroke="#E7B3A3"/><text x="234" y="8">recuo</text></g>`;
+  return s+"</svg>";
+}
+function corte(c){
+  const r=c.r, k=3.1, ox=36, base=36+40*k*0.82;
+  const X=v=>ox+12*k+v*k, Z=z=>base-z*k*0.82;
+  let s=`<svg class="figure" viewBox="0 0 330 ${(base+26).toFixed(0)}" role="img" aria-label="Corte do envelope">`;
+  s+=`<line x1="${ox-10}" y1="${base}" x2="${X(52)}" y2="${base}" stroke="#8C8880" stroke-width="1.4"/>`;
+  s+=`<rect x="${ox}" y="${base}" width="${12*k}" height="5" fill="#CDC9C1"/><text x="${ox+6*k}" y="${base+16}" font-size="9" fill="#67655F" text-anchor="middle">rua</text>`;
+  let d="";
+  for(const e of r.env)d+=`<rect x="${X(e.v0)}" y="${Z(e.z1)}" width="${(e.v1-e.v0)*k}" height="${(e.z1-e.z0)*k*0.82}" fill="rgba(28,72,164,.07)" stroke="rgba(28,72,164,.6)" stroke-dasharray="4 3"/>`;
+  s+=d;
+  s+=`<rect x="${X(r.pr.v0)}" y="${Z(c.altura)}" width="${(r.pr.v1-r.pr.v0)*k}" height="${c.altura*k*0.82}" fill="#1C48A4" opacity=".85"/>`;
+  for(let i=1;i<c.andares;i++)s+=`<line x1="${X(r.pr.v0)}" x2="${X(r.pr.v1)}" y1="${Z(i*P.pap)}" y2="${Z(i*P.pap)}" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>`;
+  s+=`<line x1="${ox}" x2="${X(52)}" y1="${Z(r.alt)}" y2="${Z(r.alt)}" stroke="#C4502F" stroke-dasharray="5 3"/><text x="${X(52)}" y="${Z(r.alt)-4}" font-size="9.5" fill="#C4502F" text-anchor="end">${r.altLac?"teto 37 m, mantido até confirmar (C2)":"teto da zona 37 m"}</text>`;
+  if(c.rk==="mercado")s+=`<line x1="${ox}" x2="${X(52)}" y1="${Z(10)}" y2="${Z(10)}" stroke="#99968E" stroke-dasharray="2 3"/><text x="${X(52)}" y="${Z(10)-3}" font-size="9" fill="#67655F" text-anchor="end">10 m</text><text x="${ox-26}" y="14" font-size="9" fill="#67655F">até 10 m encosta nas divisas; acima, afastamentos</text>`;
+  s+=`<text x="${X(r.pr.v1)+5}" y="${Z(c.altura/2)+3}" font-size="9.5" fill="#163A85" font-weight="500">${c.andares} andares · ${f1(c.altura)} m</text>`;
+  s+=`<text x="${X(r.env[0].v0/2)}" y="${base-4}" font-size="9" fill="#C4502F" text-anchor="middle">${r.env[0].v0?r.env[0].v0+" m":""}</text>`;
+  return s+"</svg>";
+}
+function thumb(){const t=document.getElementById("thumb");t.innerHTML=`<rect x="0" y="0" width="56" height="56" fill="#E9EDF6"/><rect x="0" y="44" width="56" height="12" fill="#E6E3DD"/><rect x="19" y="10" width="18" height="30" fill="#FDF0EC" stroke="#EB6D4E" stroke-width="1.6"/><rect x="21" y="16" width="14" height="12" fill="#1C48A4"/>`}
+
+/* ================= gaveta ================= */
+const TABS=[["resumo","Resumo"],["lote","Lote"],["regras","Regras"],["envelope","Envelope"],["predio","Prédio"],["vagas","Vagas"],["dinheiro","Dinheiro"],["conf","Conferir"]];
+function rbar(c){
+  const it=(l,v,s,h)=>`<div class="${h?"hero":""}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  return it("Aptos",n0(c.uh),LIMC[c.manda],1)+it("Andares",n0(c.andares),f1(c.altura)+" m")+it("Vagas",n0(c.vagasExig),`cabem ${n0(c.cabem)}`)+it("VGV",brl(c.vgv),"ilustrativo")+it("Margem",pct(c.margem),"ilustrativa");
+}
+function limsHTML(c){
+  const mx=Math.max(...Object.values(c.lim),1);
+  return `<div class="lims">${["ca","dens","env","vagas"].map(k=>`<div class="lim ${k===c.manda?"on":""}"><span class="k">${LIMN[k]}</span><span class="b"><i style="width:${Math.max(3,c.lim[k]/mx*100).toFixed(1)}%"></i></span><span class="v">${n0(c.lim[k])}</span></div>`).join("")}</div>`;
+}
+function tabResumo(c){
+  const all=Object.keys(R).map(k=>calc(k,S.cen,S.sub));
+  let s=`<div class="big"><span class="n">${n0(c.uh)}</span><span class="u">apartamentos</span></div>
+  <div class="manda"><span class="chip z">${LIMTX[c.manda]}</span><span class="chip">${esc(c.r.nome+" · "+c.r.lei)}</span><span class="chip">${S.cen==="vigente"?"lei vigente":"PLC 98/2026"}</span></div>
+  <h4>Quem manda (o menor limite)</h4>${limsHTML(c)}
+  <h4>Regimes lado a lado · toque para trocar</h4>
+  <div class="tbox"><table class="t"><thead><tr><th>Regime</th><th class="r">Aptos</th><th class="r">Andares</th><th>Manda</th><th class="r">Outorga</th></tr></thead><tbody>
+  ${all.map(x=>`<tr class="x ${x.rk===S.reg?"sel":""}" data-reg="${x.rk}"><td>${x.r.nome}</td><td class="r">${n0(x.uh)}</td><td class="r">${x.andares}</td><td>${LIMN[x.manda]}</td><td class="r">${x.r.out==="isento"?"isento":brl(x.out)+(x.r.out==="confirmar"?" *":"")}</td></tr>`).join("")}
+  </tbody></table></div><div class="note">* a confirmar com a Cohab (lacuna C4). Contrapartida da Cohab: 2% das unidades.</div>
+  <h4>Alertas</h4><div class="list">${alertas(c).map(a=>`<div class="it"><span class="st ${a.s}"></span><div><div>${esc(a.t)} ${a.lac?`<span class="chip o">a confirmar · ${a.lac}</span>`:""}</div><div class="d">${esc(a.d)}</div></div></div>`).join("")}</div>`;
+  return s;
+}
+function tabLote(c){
+  return `<h4>Planta do lote · ${esc(c.r.nome)}</h4>${plantaLote(c)}
+  <h4>Lote</h4><div class="tbox"><table class="t"><tbody>
+  <tr><td>Área</td><td class="r">1.500 m²</td></tr><tr><td>Frente (testada)</td><td class="r">30 m · Rua Exemplo</td></tr>
+  <tr><td>Esquina</td><td class="r">não · sem recuo lateral nem chanfro</td></tr>
+  <tr><td>Lote anterior a dez/2018</td><td class="r">sim (tolerância do art. 73, §1º)</td></tr>
+  <tr><td>Camadas que tocam o lote</td><td class="r">nenhuma · córrego a 120 m</td></tr></tbody></table></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn">Editar vértices</button><button class="btn">Trocar a frente</button><button class="btn">Juntar com o vizinho</button></div>`;
+}
+function regrasRows(c){
+  const r=c.r, d=r.dens[S.cen];
+  if(c.rk==="mercado")return [
+    ["CA básico","1","Ficha Informativa; LC 208, art. 67"+(S.cen==="plc98"?" · PLC 98: 1 em toda a cidade":"")],
+    ["CA máximo","2","LC 208, art. 65"],["Densidade máxima",n0(d)+" UH/ha",S.cen==="vigente"?"LC 208, art. 85":"PLC 98/2026 (em tramitação)"],
+    ["Altura máxima","37 m","LC 208, art. 84"],["Recuo de frente","5 m","LC 208, art. 84, III, a"],
+    ["Afastamento lateral (acima de 10 m)","3 m até 37 m","LC 208, art. 84, II"],["Afastamento de fundo (acima de 10 m)","6 m até 58 m","LC 208, art. 84, II"],
+    ["Faixa A / espaço I","3 m / "+f1(c.I)+" m no topo","Código de Obras, arts. 66 e 70"],["Permeabilidade","10%","LC 208, art. 107"],
+    ["Vagas","1 por apto + rotativa 1/20","Roteiro HMV; LC 208, Anexo V"],["Unidade mínima","20 m²","LC 208, art. 80"],
+    ["Outorga",S.cen==="vigente"?"Fp × 40% (escalonada)":"Fp 0,05 + 0,05","LC 208, art. 182; LC 298/2021"+(S.cen==="plc98"?" · PLC 98":"")]];
+  return [
+    ["CA máximo","3 (zona + 1)","LC 312, art. 31, VIII"],["Densidade máxima",n0(d)+" UH/ha",r.densLac?"zona (lacuna C3)":"LC 312, art. 5º"],
+    ["Altura","37 m (mantido)","LC 312, art. 31, VIII · lacuna C2"],["Recuo de frente",c.rk==="cohabA"?"dispensável":"5 m",c.rk==="cohabA"?"LC 312 (Tipo A, com drenagem)":"LC 312, art. 31"],
+    ["Afastamentos lateral e fundo","3 m","LC 312, art. 31 (desde o térreo? C1)"],["Entre prédios","4 m","LC 312, art. 31"],
+    ["Faixa A / espaço I","3 m / "+f1(c.I)+" m no topo","Código de Obras, arts. 66 e 70"],["Permeabilidade","10%","LC 312, art. 31"],
+    ["Vagas","não obrigatórias; ≥ 0,5/apto dispensa estudo","LC 312, art. 6º"],["Unidade","20 a 80 m²","LC 312"],
+    ["Contrapartida","2% das unidades","LC 312, Anexo II"],["Outorga",r.out==="isento"?"isento":r.out==="paga"?"paga":"a confirmar","PD, arts. 60 e 62; LC 208, art. 184"]];
+}
+function tabRegras(c){
+  return `<h4>${esc(c.r.longo)} · ${S.cen==="vigente"?"lei vigente":"cenário PLC 98/2026"}</h4><div class="tbox"><table class="t"><tbody>${regrasRows(c).map(x=>`<tr><td>${esc(x[0])}<span class="src">${esc(x[2])}</span></td><td class="r">${esc(x[1])}</td></tr>`).join("")}</tbody></table></div>
+  <div class="note">Cada linha abre o trecho da lei e o PDF oficial. "Achei um erro" fica em cada uma.</div>`;
+}
+function tabEnvelope(c){
+  const faces=c.rk==="mercado"?[["Frente (rua + recuo 5 m)","até o 10º","CO2"],["Laterais (3 m)","até o 8º",""],["Fundo (6 m)","até o 12º",""]]:[["Frente (rua + recuo)",c.rk==="cohabA"?"a conferir":"até o 10º","CO2"],["Laterais (3 m)","até o 8º",""],["Fundo (3 m)","até o 8º",""]];
+  return `<h4>Corte · volume máximo e prédio proposto</h4>${corte(c)}
+  <h4>Código de Obras · até que andar cada face aceita quarto ou sala</h4>
+  <div class="tbox"><table class="t"><thead><tr><th>Face</th><th class="r">Quarto/sala</th></tr></thead><tbody>${faces.map(f=>`<tr><td>${f[0]}</td><td class="r">${f[1]} ${f[2]?`<span class="chip o">${f[2]}</span>`:""}</td></tr>`).join("")}</tbody></table></div>
+  <div class="kv" style="margin-top:10px"><div><div class="l">Faixa A no topo</div><div class="v">${f1(c.A)} m</div></div><div><div class="l">Espaço I no topo</div><div class="v">${f1(c.I)} m</div></div><div><div class="l">Andares possíveis</div><div class="v">${c.andMax}</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri">Gerar envelope</button><button class="btn">Mostrar cotas</button><button class="btn">Cortar</button></div>`;
+}
+function tabPredio(c){
+  const priv=c.uh*P.priv;
+  return `<h4>Implantação</h4><div class="seg" style="box-shadow:none"><button aria-pressed="true">Torre única</button><button aria-pressed="false">Duas torres</button><button aria-pressed="false">Lâmina</button></div>
+  <h4>Planta-tipo (premissa)</h4><div class="kv"><div><div class="l">Aptos por andar</div><div class="v">${P.aptos}</div></div><div><div class="l">Área privativa</div><div class="v">${P.priv} m²</div></div><div><div class="l">Andares</div><div class="v">${c.andares}</div></div></div>
+  <h4>Quadro de áreas</h4><div class="tbox"><table class="t"><tbody>
+  <tr><td>Privativa (vendável)</td><td class="r">${n0(priv)} m²</td></tr>
+  <tr><td>Computável (× 1,08, LC 465)</td><td class="r">${n0(c.compU)} m²</td></tr>
+  <tr><td>Não computável (circulação, lazer, técnica)</td><td class="r">${n0(c.compU*(P.nc-1))} m²</td></tr>
+  <tr><td>Garagem (${c.sub} subsolo${c.sub===1?"":"s"})</td><td class="r">${n0(c.sub*P.area)} m²</td></tr>
+  <tr class="tot"><td>Construída total</td><td class="r">${n0(c.act)} m²</td></tr></tbody></table></div>
+  <div class="note">Núcleo: escada e elevadores pela IT 11 dos bombeiros (a conferir). Antecâmaras não contam no CA (LC 465/2024).</div>`;
+}
+function tabVagas(c){
+  const lv=[["Térreo",P.terreo]]; for(let i=1;i<=c.sub;i++)lv.push([`Subsolo ${i}`,P.porSub]);
+  const mx=Math.max(...lv.map(x=>x[1]));
+  return `<div class="kv"><div><div class="l">Exigidas</div><div class="v">${c.vagasExig}</div></div><div><div class="l">Cabem</div><div class="v">${c.cabem}</div></div><div><div class="l">Sobram</div><div class="v">${c.cabem-c.vagasExig}</div></div></div>
+  <div class="ctl" style="margin-top:12px"><span class="lbl">Subsolos</span><input type="range" min="0" max="3" step="1" value="${S.sub}" id="rSub" aria-label="Subsolos"><b>${S.sub}</b></div>
+  <h4>Por nível</h4>${lv.map(x=>`<div class="lvl"><span>${x[0]}</span><span class="b"><i style="width:${(x[1]/mx*100).toFixed(0)}%"></i></span><span class="v">${x[1]}</span></div>`).join("")}
+  <h4>Regras aplicadas</h4><div class="list">${(c.r.vagas==="mercado"?[
+    ["ok","1 vaga por apartamento + rotativa 1 a cada 20","Roteiro HMV; LC 208, Anexo V"],["n","Vaga pequena (P) até 50% das vagas","LC 208, art. 97, §3º"],["n","PCD 2% (incluídas)","Res. SEPLURB 02/2020"],["n","Moto/bicicleta 1 a cada 20, somadas","LC 465/2024"],["w","Dimensões pelas da LC 312 até o texto consolidado","lacuna V2"]]:[
+    ["ok","Não obrigatórias; com ≥ 0,5 por apto não precisa de estudo da Emdec","LC 312, art. 6º"],["ok","Vaga em gaveta permitida; descobertas nos recuos","LC 312, art. 6º"],["n","PCD e idoso continuam obrigatórias","LC 312, art. 6º"],["w","Limite de 50% de vagas P: vale?","lacuna C5"]]).map(x=>`<div class="it"><span class="st ${x[0]}"></span><div>${esc(x[1])}<div class="d">${esc(x[2])}</div></div></div>`).join("")}</div>`;
+}
+function tabDinheiro(c){
+  const o=c.r.out;
+  return `<div class="kv"><div><div class="l">VGV</div><div class="v">${brl(c.vgv)}</div></div><div><div class="l">Lucro</div><div class="v">${brl(c.lucro)}</div></div><div><div class="l">Margem</div><div class="v">${pct(c.margem)}</div></div></div>
+  <h4>Receita</h4><div class="tbox"><table class="t"><tbody>
+  <tr><td>Unidades à venda<span class="src">${c.contr?`${c.uh} − ${c.contr} da contrapartida Cohab`:"todas"}</span></td><td class="r">${c.vend}</td></tr>
+  <tr><td>Preço por unidade<span class="src">45 m² × R$ ${n0(c.r.preco)}/m² (ilustrativo; teto do MCMV a conferir)</span></td><td class="r">${brl(P.priv*c.r.preco)}</td></tr>
+  <tr><td>Corretagem 6% + RET 4%</td><td class="r">− ${brl(c.abat)}</td></tr></tbody></table></div>
+  <h4>Custos</h4><div class="tbox"><table class="t"><tbody>
+  <tr><td>Obra<span class="src">${n0(c.act)} m² × R$ 2.300/m²</span></td><td class="r">${brl(c.obra)}</td></tr>
+  <tr><td>Terreno (dinheiro)</td><td class="r">${brl(P.terreno)}</td></tr>
+  <tr><td>Outorga onerosa<span class="src">${o==="isento"?"isento (EHIS)":S.cen==="vigente"?"(CA usado − 1) × área × Vmt × 40%":"(CA usado − 1) × área × Vmt × (0,05 + 0,05)"}${o==="confirmar"?" · a confirmar (C4)":""}</span></td><td class="r">${brl(c.out)}</td></tr>
+  <tr><td>Contribuição social<span class="src">${c.r.cs==="isento"?"EHIS não paga":`construída × CUB × ${f1(c.csRate*100)}% (LC 560/2025)`}</span></td><td class="r">${brl(c.cs)}</td></tr>
+  <tr><td>Projetos 2% + marketing 2%</td><td class="r">${brl(c.desp)}</td></tr>
+  <tr class="tot"><td>Total</td><td class="r">${brl(c.custos)}</td></tr></tbody></table></div>
+  <h4>Outorga nos dois cenários</h4><div class="tbox"><table class="t"><tbody>
+  <tr class="${S.cen==="vigente"?"sel":""}"><td>Lei vigente</td><td class="r">${o==="isento"?"isento":brl(c.outV)}</td></tr>
+  <tr class="${S.cen==="plc98"?"sel":""}"><td>PLC 98/2026</td><td class="r">${o==="isento"?"isento":brl(c.outP)}</td></tr></tbody></table></div>
+  <h4>Quanto dá para pagar pelo terreno (margem de 15%)</h4><div class="kv"><div><div class="l">Terreno máximo</div><div class="v">${brl(c.terrMax)}</div></div><div><div class="l">Por apartamento</div><div class="v">${brl(c.terrUH)}</div></div><div><div class="l">ROI</div><div class="v">${pct(c.roi)}</div></div></div>
+  <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri">Abrir no simulador F&amp;F</button><button class="btn">Premissas</button></div>
+  <div class="note">Valores ilustrativos: preço, custo por m², terreno, Vmt (R$ 500/m²) e CUB (R$ 2.100/m²) são exemplos.</div>`;
+}
+function tabConf(c){
+  const m=c.rk==="mercado";
+  const it=m?[["ok","Testada ≥ 16 m","30 m · LC 208, art. 85"],["ok","Área do lote 1.000 a 32.400 m²","1.500 m² · art. 85"],["ok",`Densidade ≤ ${c.r.dens[S.cen]} UH/ha`,`${n0(c.uh/0.15)} UH/ha · art. 85`],["ok","Altura ≤ 37 m",`${f1(c.altura)} m · art. 84`],["ok","Recuo frontal 5 m","art. 84, III, a"],["ok",`Vagas: ${c.vagasExig} exigidas, ${c.cabem} cabem`,"Roteiro HMV; Anexo V"],["n","Permeabilidade 10% (150 m²)","art. 107 · conferir na implantação"],["n","Permeabilidade visual em 2/3 da testada","art. 110 · projeto"],["n","Guia rebaixada ≤ 50% da testada","art. 96"],["w","Quarto/sala na lateral acima do 8º andar","Código de Obras, arts. 69–72 · CO1"],["w","Laudo de sondagem (subsolo)","LC 465/2024, art. 73, §2º"],["ok",`Contribuição social: ${brl(c.cs)} antes do alvará`,"LC 560/2025"],["ok","EIV: não (≤ 200 aptos)","LC 560/2025"]]
+   :[["ok",`CA ${f1(c.cau)} ≤ 3`,"LC 312, art. 31, VIII"],["ok",`Densidade ≤ ${n0(c.r.dens[S.cen])} UH/ha`,c.r.densLac?"zona · lacuna C3":"LC 312, art. 5º"],["ok","Unidade de 20 a 80 m²","45 m² · LC 312"],["ok",`Vagas: ${c.vagasExig} (0,5/apto), ${c.cabem} cabem`,"LC 312, art. 6º"],["ok",`Contrapartida: ${c.contr} aptos para a Cohab`,"LC 312, Anexo II"],["w","Afastamento de 3 m desde o térreo?","lacuna C1"],["w","Teto de 37 m vale no regime Cohab? E Viracopos?","lacuna C2"],["w","Quarto/sala na lateral acima do 8º andar","Código de Obras · CO1"],["w","Outorga e contribuição social do Tipo B","lacuna C4"],["n","Certidão Informativa da Cohab","grátis, até 15 dias úteis"]];
+  return `<h4>Roteiro do analista · ${esc(c.r.nome)}</h4><div class="list">${it.map(x=>`<div class="it"><span class="st ${x[0]}"></span><div>${esc(x[1])}<div class="d">${esc(x[2])}</div></div></div>`).join("")}</div>
+  <div class="note"><span class="st ok" style="display:inline-block;margin:0 4px 0 0"></span>OK <span class="st w" style="display:inline-block;margin:0 4px 0 10px"></span>ajustar ou confirmar <span class="st n" style="display:inline-block;margin:0 4px 0 10px"></span>conferir no projeto</div>`;
+}
+const TABF={resumo:tabResumo,lote:tabLote,regras:tabRegras,envelope:tabEnvelope,predio:tabPredio,vagas:tabVagas,dinheiro:tabDinheiro,conf:tabConf};
+
+/* ================= celular ================= */
+const TABI={mapa:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',estudo:'<path d="M4 4h16v16H4zM4 14l6-6 10 10"/>',estudos:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',camadas:'<path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>',mais:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'};
+function ptabs(cur){return `<nav class="ptab">${[["mapa","Mapa"],["estudo","Estudo"],["estudos","Estudos"],["camadas","Camadas"],["mais","Mais"]].map(t=>`<button ${t[0]===cur?'aria-current="page"':""}><svg class="i" viewBox="0 0 24 24">${TABI[t[0]]}</svg>${t[1]}</button>`).join("")}</nav>`}
+function pmap(c,dim){return `<div class="pmap"><svg viewBox="${viewBox(178,310,36,12)}" preserveAspectRatio="xMidYMid slice">${cityLayer(c)}</svg></div>${dim?'<div class="scrim"></div>':""}`}
+const ptop=`<div class="ptop"><img src="data:image/png;base64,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" alt="AGEO"><span class="ob">Terrenos</span></div>`;
+const psrch=`<div class="psrch"><div class="srch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Endereço ou código</span></div><button class="fbtn" aria-label="Estou no terreno"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button></div>`;
+function phone1(c){
+  const cb=calc("cohabB",S.cen,S.sub);
+  return `<div class="phone">${ptop}${pmap(c)}${psrch}
+  <button class="peek" data-go="2"><span class="bar0"></span><span class="tx"><span class="a">Lote exemplo · ZM2 · 1.500 m²</span><span class="b">${LIMC[c.manda]} · Cohab B ${cb.uh}</span></span><span class="v">${n0(c.uh)}<small>aptos · ${R[S.reg].nome}</small></span></button>
+  ${ptabs("mapa")}</div>`;
+}
+function phone2(c){
+  const all=Object.keys(R).map(k=>calc(k,S.cen,S.sub));
+  return `<div class="phone">${ptop}${pmap(c,1)}<div class="sheet">
+  <div class="hd"><span class="nm">Lote exemplo</span><span class="chip z">ZM2</span><span class="chip">1.500 m²</span></div>
+  <div class="big"><span class="n" style="font-size:38px">${n0(c.uh)}</span><span class="u">apartamentos</span></div>
+  <div class="manda"><span class="chip z">${LIMTX[c.manda]}</span><button class="lnk" data-go="3" style="font-size:13px">Por que?</button></div>
+  <h4>Regime</h4><div class="rgs">${all.map(x=>`<button aria-pressed="${x.rk===S.reg}" data-reg="${x.rk}"><span class="a">${x.r.nome}</span><span class="b">${n0(x.uh)}</span></button>`).join("")}</div>
+  <h4>Quem manda</h4>${limsHTML(c)}
+  <h4>O lote</h4>
+  <div class="row"><span class="k">Altura</span><span class="v">${c.andares} andares · ${f1(c.altura)} m <span style="color:var(--faint);font-weight:400">de ${c.r.alt} m</span></span></div>
+  <div class="row"><span class="k">Recuos</span><span class="v">frente ${c.r.env[0].v0} m · laterais 3 m · fundo ${c.rk==="mercado"?6:3} m</span></div>
+  <div class="row"><span class="k">Vagas</span><span class="v">${c.vagasExig} exigidas · ${c.cabem} cabem</span></div>
+  <h4>Alertas</h4><div class="list">${alertas(c).slice(0,3).map(a=>`<div class="it"><span class="st ${a.s}"></span><div>${esc(a.t)}${a.lac?` <span class="chip o">${a.lac}</span>`:""}</div></div>`).join("")}</div>
+  <div class="acts2"><button class="btn pri">Abrir estudo</button><button class="btn">Salvar</button></div>
+  </div></div>`;
+}
+function porque(c){
+  const r=c.r;
+  if(c.manda==="vagas"){const n=calc(c.rk,c.cen,c.sub+1);return {t:`Por que ${c.uh} apartamentos?`,
+    eq:`Vagas que cabem:\n  térreo ${P.terreo} + ${c.sub} subsolo × ${P.porSub} = ${c.cabem}\nExigidas: 1/apto + rotativa 1/20\n  ${c.uh} aptos → ${c.uh} + ${Math.ceil(c.uh/20)} = ${c.uh+Math.ceil(c.uh/20)}  ✓\n  ${c.uh+1} aptos → ${c.uh+1} + ${Math.ceil((c.uh+1)/20)} = ${c.uh+1+Math.ceil((c.uh+1)/20)}  ✗`,
+    law:"1 vaga por unidade; vaga rotativa ou de visitante, 1 a cada 20 unidades habitacionais.",src:"Roteiro de análise HMV (Prefeitura) · LC 208/2018, Anexo V",
+    lac:"Dimensões das vagas pelas da LC 312 até haver o texto consolidado da LC 208 (lacuna V2).",
+    tip:`Com ${c.sub+1} subsolos cabem ${n.uh} aptos (o limite passa a ser ${LIMA[n.manda]}).`}}
+  if(c.manda==="ca")return {t:`Por que ${c.uh} apartamentos?`,
+    eq:`Área computável: CA ${r.ca} × ${n0(P.area)} m² = ${n0(c.comp)} m²\nCada apto: ${P.priv} m² × 1,08 = ${f1(P.priv*P.fator)} m²\n${n0(c.comp)} ÷ ${f1(P.priv*P.fator)} = ${f1(c.comp/(P.priv*P.fator))} → ${c.uh}`,
+    law:r.ca===3?"CA máximo da zona + 1,0, independentemente das limitações do zoneamento, respeitadas as restrições aeroportuárias.":"CA máximo da ZM2: 2.",
+    src:(r.ca===3?"LC 312/2021, art. 31, VIII":"LC 208/2018, art. 65")+" · circulação, antecâmaras e lazer até 5% fora do CA: LC 465/2024",
+    lac:r.out==="confirmar"?"Outorga sobre o CA acima do básico no Tipo B: a confirmar com a Cohab (C4).":"",
+    tip:"Apartamento menor aumenta o número de unidades até a densidade mandar."};
+  return {t:`Por que ${c.uh} apartamentos?`,eq:`Densidade: ${n0(r.dens[S.cen])} UH/ha × 0,15 ha = ${f1(r.dens[S.cen]*0.15)} → ${c.uh}`,
+    law:S.cen==="vigente"?"Densidade habitacional máxima da ZM2: 440 UH/ha.":"PLC 98/2026: densidade máxima da ZM2 passa a 600 UH/ha.",
+    src:S.cen==="vigente"?"LC 208/2018, art. 85, III":"PLC 98/2026 (em tramitação)",lac:r.densLac?"A LC 312 cita 1.500 UH/ha só para EHIS-Cohab; para EHMP usei a da zona (C3).":"",tip:"Ligue o cenário PLC 98 para ver o efeito da densidade nova."};
+}
+function phone3(c){
+  const w=porque(c);
+  return `<div class="phone">${ptop}${pmap(c,1)}<div class="sheet why">
+  <div class="hd"><span class="nm">${esc(w.t)}</span><span class="chip z">${LIMTX[c.manda]}</span></div>
+  <h4>A conta</h4><div class="eq">${esc(w.eq)}</div>
+  <h4>A regra</h4><div class="law">${esc(w.law)}<span class="src">${esc(w.src)} · <span class="lnk">abrir PDF oficial</span></span></div>
+  ${w.lac?`<h4>A confirmar</h4><div class="lac">${esc(w.lac)}</div>`:""}
+  <div class="tip">${esc(w.tip)}</div>
+  <div class="acts2"><button class="btn">Achei um erro</button><button class="btn pri" data-go="2">Voltar</button></div>
+  </div></div>`;
+}
+
+/* ================= montagem ================= */
+function seg(el,opts,cur,key){el.innerHTML=opts.map(o=>`<button aria-pressed="${o[0]===cur}" data-${key}="${o[0]}">${o[1]}</button>`).join("")}
+function render(){
+  const c=calc(S.reg,S.cen,S.sub);
+  document.getElementById("rbar").innerHTML=rbar(c);
+  document.getElementById("tabs").innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t[0]===S.tab}" data-tab="${t[0]}">${t[1]}</button>`).join("");
+  document.getElementById("dbody").innerHTML=TABF[S.tab](c);
+  document.getElementById("dfoot").innerHTML=`<span class="dotp"></span><span>Premissas: <b>${P.priv} m²</b> · <b>${P.aptos}</b>/andar · <b>${S.sub}</b> subsolo${S.sub===1?"":"s"} · <b>R$ ${n0(c.r.preco)}/m²</b></span><span class="lnk" style="margin-left:auto">editar</span>`;
+  document.getElementById("ind").innerHTML=`<div class="hd0"><b>Indicadores</b><span>ilustrativos</span></div><div class="g"><div><div class="l">VGV</div><div class="v">${brl(c.vgv)}</div></div><div><div class="l">Lucro</div><div class="v">${brl(c.lucro)}</div></div><div><div class="l">Margem</div><div class="v">${pct(c.margem)}</div></div><div><div class="l">Terreno/apto (máx.)</div><div class="v">${brl(c.terrUH)}</div></div></div>`;
+  seg(document.getElementById("segReg"),Object.keys(R).map(k=>[k,R[k].nome]),S.reg,"reg");
+  seg(document.getElementById("segCen"),[["vigente","Vigente"],["plc98","PLC 98/2026"]],S.cen,"cen");
+  document.getElementById("banner").classList.toggle("on",S.cen==="plc98");
+  const lac=alertas(c).filter(a=>a.lac).length;
+  document.getElementById("lacBadge").innerHTML=lac?`<span style="position:absolute;top:4px;right:10px;background:#EB6D4E;color:#fff;font-size:10px;font-weight:600;border-radius:3px;padding:0 4px;line-height:14px">${lac}</span>`:"";
+  const m=document.getElementById("map");
+  m.setAttribute("viewBox",viewBox(330,327,20));
+  m.innerHTML=cityLayer(c)+`<g></g>`;
+  document.getElementById("phones").innerHTML=
+    `<div class="ph"><div class="cap">1 · Toque no lote: o cartão sobe com a resposta</div>${phone1(c)}</div>`+
+    `<div class="ph"><div class="cap">2 · Ficha rápida (puxe o cartão)</div>${phone2(c)}</div>`+
+    `<div class="ph"><div class="cap">3 · "Por que?": a conta e a lei de cada número</div>${phone3(c)}</div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-reg],[data-cen],[data-tab]"); if(!b)return;
+  if(b.dataset.reg)S.reg=b.dataset.reg; if(b.dataset.cen)S.cen=b.dataset.cen; if(b.dataset.tab)S.tab=b.dataset.tab;
+  render();
+});
+document.addEventListener("input",e=>{if(e.target.id==="rSub"){S.sub=+e.target.value;render()}});
+function fit(){const w=document.getElementById("fitDesk").clientWidth, s=Math.min(1,w/1280);
+  const d=document.getElementById("desk"); d.style.transform=`scale(${s})`; document.getElementById("fitDesk").style.height=(800*s)+"px"}
+window.addEventListener("resize",fit);
+thumb(); render(); fit();
+</script>
+</body>
+</html>
