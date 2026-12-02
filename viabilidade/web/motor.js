@@ -436,6 +436,7 @@
     const ordem = limites.slice().sort((a, b) => a.uh - b.uh);
     const manda = ordem[0].id;
     out.uh = uh; out.manda = manda; out.limites = limites;
+    out.potencial = { caMax, computavelMax, caBas, densMax, uhDens, uhCA, teto, nMax };
     out.empate = limites.filter(l => l.uh === uh).map(l => l.id);
 
     // ---- prédio: andares necessários
