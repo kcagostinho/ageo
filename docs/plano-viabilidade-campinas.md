@@ -3,8 +3,10 @@
 > **Objetivo:** uma ferramenta interna, só nossa, que faça para Campinas o que a PexARQ faz para 348 cidades. Recebe o lote (clique no mapa, desenho, DXF ou matrícula) e responde o que dá para construir: tipologia permitida, quantas unidades, quantos pavimentos, recuos, testada, vagas, áreas, custo, VGV e retorno. Cada número traz a lei ou a norma de onde saiu. No fim, o resultado abre o simulador F&F (`index.html`) já preenchido.
 >
 > Base: [`analise-pexarq.md`](analise-pexarq.md). Reaproveita o Leitor de projetos (branch `claude/personal-projects-reader-program-p92yw5`: `cub.py`, `sinapi.py`, `vagas.py`, three.js, `obra.html`).
+>
+> **Produto: só HMV (habitação multifamiliar vertical, o prédio).** HMH (geminados e sobrados) está fora do escopo. Os três pilares: **base de leis**, **envelope 3D** e **bombeiros**.
 
-Status: rascunho de planejamento · 02/12/2026
+Status: rascunho de planejamento · revisão 2 (só HMV) · 02/12/2026
 
 ---
 
@@ -12,22 +14,24 @@ Status: rascunho de planejamento · 02/12/2026
 
 | PexARQ | Nossa versão | Fase |
 |---|---|---|
-| Base de lei estruturada por zona, com fonte por campo | **Campinas a fundo** (LC 189/2018, LC 208/2018 e alterações, Código de Obras), revisada campo a campo por você | 1 |
+| Base de lei estruturada por zona, com fonte por campo | **Campinas a fundo, só o que vale para HMV** (LC 189/2018, LC 208/2018 e alterações, Código de Obras), revisada campo a campo por você | 1 |
+| Acompanhar mudança de lei | **Radar da lei** (§5.5): PLC 42/2026, revisão do Código de Obras, alterações da LC 208, ITs dos bombeiros | 1 |
 | Clicar no lote no mapa | Mapa com as camadas WMS oficiais de Campinas (zoneamento, macrozona, sobrezoneamento, APA, Viracopos, lotes) | 2 |
-| Desenhar ou importar o terreno | Desenho, DXF do topógrafo e **matrícula → polígono** (rumos e distâncias, com conferência do fechamento) | 2 / 5 |
-| Envelope legal, recuos por face | O mesmo: recuos por face, esquina, gabarito, TO, permeabilidade | 3 |
-| Geminado/sobrado | **Prioridade 1** (HMH): é o nosso produto | 3 |
-| Prédio (lâmina, núcleo, garagem) | HMV: depois do HMH | 6 |
-| Loteamento e condomínio | Depois | 7 |
-| Vagas com rampa e cota PCD | Reaproveita `vagas.py` do Leitor + regras do Anexo V da LC 208 | 3 / 6 |
-| Custo (NBR 12721 × CUB) | Reaproveita `cub.py` e `sinapi.py` | 4 |
-| VGV, margem, fluxo, sensibilidade | Mesmo modelo, ligado ao simulador F&F | 4 |
-| Laudo pela lei (IA) | Mesmo desenho: código decide, Claude cita e confere vigência | 5 |
-| Ler matrícula, IPTU, consulta prévia | Claude lê o PDF e devolve JSON com página de origem | 5 |
+| Desenhar ou importar o terreno | Desenho, DXF do topógrafo e **matrícula → polígono** (rumos e distâncias, com conferência do fechamento) | 2 / 6 |
+| **Envelope 3D** | Volume máximo do lote: embasamento até 10 m, torre com afastamentos que crescem com a altura, teto da zona e de Viracopos (§6.2) | **3** |
+| Prédio (torre/lâmina, núcleo, garagem) | **HMV, prioridade 1**: torre dentro do envelope, núcleo dimensionado pelos bombeiros, garagem com rampa | **4** |
+| **Bombeiros** | Decreto 69.118/2024 + ITs do CBPMESP + NBR 9077: escadas, saídas, hidrantes, reserva de incêndio, central de gás, acesso de viatura (§6.4) | 1 / 4 |
+| Geminado/sobrado (HMH) | **Fora do escopo** | — |
+| Loteamento e condomínio | Fora do escopo por ora | — |
+| Vagas com rampa e cota PCD | Reaproveita `vagas.py` do Leitor + regras do Anexo V da LC 208 | 4 |
+| Custo (NBR 12721 × CUB) | Reaproveita `cub.py` e `sinapi.py` | 5 |
+| VGV, margem, fluxo, sensibilidade | Mesmo modelo, ligado ao simulador F&F | 5 |
+| Laudo pela lei (IA) | Mesmo desenho: código decide, Claude cita e confere vigência | 6 |
+| Ler matrícula, IPTU, consulta prévia | Claude lê o PDF e devolve JSON com página de origem | 6 |
 | Entorno, Censo, emprego | OSM + Censo 2022 + CAGED | 7 |
 | 3D navegável | three.js (já temos cena, materiais e luz do Tour 3D) | 3 |
 | Render por IA | **Fora do escopo.** O render do three.js já resolve para uso interno | — |
-| DWG/DXF/IFC | DXF (`ezdxf`) na fase 5; IFC opcional | 5 |
+| DWG/DXF/IFC | DXF (`ezdxf`) na fase 6; IFC opcional | 6 |
 | Assistente "Oscar" | **O próprio Claude Code** operando nossos scripts. Um servidor MCP só se fizer falta | — |
 | 348 cidades | Campinas primeiro. Cidades da RMC uma a uma, se valer a pena | 7+ |
 
@@ -40,7 +44,7 @@ Status: rascunho de planejamento · 02/12/2026
 3. **Nada é suposto em silêncio.** Lei omissa vira **lacuna**. Você decide e a decisão fica registrada, com data e motivo.
 4. **A lei tem versão.** Cada estudo guarda a versão da base legal com que foi calculado. Quando a base muda, o estudo antigo avisa o que mudou.
 5. **A consulta do lote prevalece.** Certidão de uso do solo ou consulta prévia do lote > texto geral da lei > nossa interpretação.
-6. **Começar pequeno:** uma zona, uma tipologia (HMH em ZM1/ZM2), conferida contra 3 a 5 lotes reais com certidão.
+6. **Começar pequeno:** uma tipologia (HMV), primeiro nas zonas onde atuamos (ZM2 e ZM4, depois ZM1, ZC2, ZC4), conferida contra 3 a 5 lotes reais com certidão.
 
 ---
 
@@ -56,11 +60,11 @@ Status: rascunho de planejamento · 02/12/2026
   │ 2. Zona        │   hierarquia da via  →  regras aplicáveis + fontes
   └───────┬────────┘          ▲
           │            base_legal/campinas/*.yaml  (versionada, revisada)
-  ┌───────▼────────┐   recuos por face, gabarito, TO, TP, densidade, CA
-  │ 3. Envelope    │   (código)
-  └───────┬────────┘
-  ┌───────▼────────┐   HMH: casas/sobrados, acessos, vagas
-  │ 4. Produto     │   HMV: lâmina, núcleo, garagem   (código, otimizador)
+  ┌───────▼────────┐   recuos por face, embasamento ≤ 10 m, afastamentos
+  │ 3. Envelope 3D │   que crescem com a altura, teto da zona e Viracopos,
+  └───────┬────────┘   TP, densidade, CA  (código)
+  ┌───────▼────────┐   HMV: torre/lâmina, núcleo (escadas e elevadores
+  │ 4. Prédio      │   pelos bombeiros), garagem, lazer  (código, otimizador)
   └───────┬────────┘
   ┌───────▼────────┐   áreas NBR 12721, CUB/SINAPI, VGV, fluxo, TIR,
   │ 5. Economia    │   involutivo (NBR 14653-2)  → link para index.html
@@ -73,7 +77,7 @@ Status: rascunho de planejamento · 02/12/2026
   └────────────────┘
 ```
 
-**Onde roda:** motor em Python (Shapely, reuso do Leitor, fácil de testar e de o Claude Code operar), servido por um servidor local pequeno (FastAPI). A interface é um HTML estático, sem build, no estilo do `obra.html`, que chama o servidor a cada slider (~100 ms por recálculo). Depois, se quiser, vai para uma VPS **no Brasil** com senha: isso também resolve o bloqueio de IP estrangeiro dos servidores da prefeitura (§4.4).
+**Onde roda:** motor em Python (Shapely, reuso do Leitor, fácil de testar e de o Claude Code operar), servido por um servidor local pequeno (FastAPI). A interface é um HTML estático, sem build, no estilo do `obra.html`, que chama o servidor a cada slider (~100 ms por recálculo). Depois, se quiser, vai para uma VPS **no Brasil** com senha: isso também resolve o bloqueio de IP estrangeiro dos servidores da prefeitura (§4.5).
 
 Pastas propostas:
 
@@ -87,10 +91,14 @@ viabilidade/
     excecoes.yaml    quarteirões/loteamentos com regra própria
     decisoes.yaml    lacunas decididas por você (data, motivo)
     camadas.yaml     endpoints WMS/WFS e nomes das camadas
+    radar.yaml       o que vigiar, onde, e o último estado visto
+  base_legal/sp/
+    bombeiros.yaml   Dec. 69.118/2024: classificação A-2, exigências por altura,
+                     tabelas das ITs que mexem na geometria (escada, saídas, RTI)
   viabilidade/
     lote.py  zona.py  regras.py  envelope.py  areas.py
-    produto/hmh.py  produto/hmv.py
-    economia.py  involutivo.py  mercado.py
+    predio.py  nucleo.py  bombeiros.py  garagem.py
+    economia.py  involutivo.py  mercado.py  radar.py
     ia/extrair_lei.py  ia/extrair_documento.py  ia/laudo.py
     servidor.py  relatorio.py  dxf.py
   web/estudo.html  web/mapa.js  web/cena3d.js (do Leitor)
@@ -119,6 +127,8 @@ MapServer da SEPLAN: `https://cache-wms2.campinas.sp.gov.br/cgi-bin/mapserv/?map
 | Diário Oficial | `portal-adm.campinas.sp.gov.br` / `portal-api.campinas.sp.gov.br` (PDFs) | alterações de lei, decretos |
 | Biblioteca Jurídica | `bibjuri.campinas.sp.gov.br` | texto das leis |
 
+**Zoneamento On-Line × WMS:** o `zoneamento.campinas.sp.gov.br` é o portal oficial de consulta por lote (dá zona, macrozona e croqui). O mapa dele e o WMS que a PexARQ consome são, muito provavelmente, a mesma base da SEPLAN servida pelo mesmo MapServer. Não deu para confirmar daqui por causa do bloqueio de IP (§4.5). O script da Fase 0 confirma. Na prática: **o WMS serve para o mapa e o clique; o Zoneamento On-Line (ou a certidão) é a palavra final do lote**, inclusive para o **CA básico**, que depende do zoneamento antigo (Lei 6.031/1988) e não aparece na zona atual.
+
 A obter ou confirmar na Fase 0: **hierarquia viária** (decide permissões na ZR e acessos), **hidrografia/APP**, **ortofoto**, **curvas de nível/MDT**. Se o WMS não devolver atributos ou geometria, pedir o **shapefile** do zoneamento e dos lotes à SEPLURB (e-SIC/LAI). Um TCC da PUC-Campinas e um artigo da região Noroeste usaram shapefile oficial obtido da prefeitura, então ele existe.
 
 ### 4.2 Legislação: municipal, estadual, federal e normas
@@ -134,12 +144,12 @@ A obter ou confirmar na Fase 0: **hierarquia viária** (decide permissões na ZR
 | Lei da APA de Campinas | zoneamento ambiental | restrição |
 | **PLC 42/2026** (+ substitutivo de 17/11/2026) | CA básico = 1, nova fórmula de outorga (fim da progressão), descontos (HCSEI + UH ≤ 60 m² + fruição + térreo comercial = 50%; ≥ 20% de fruição = 10%) | **regime "proposto"**, ativável por cenário até a publicação |
 | **LC 9/2003** — Código de Projetos e Execução de Obras e Edificações (em revisão desde jul/2026) | compartimentos mínimos, pé-direito, iluminação/ventilação, escadas, rampas, garagem, elevador | regras de produto |
-| Lei 6.031/1988 e Lei 9.199/1996 (Barão Geraldo) | herança do CA básico pela LC 208 | CA básico |
-| Exceções por loteamento (Taquaral, Sítios Alto da Nova Campinas, Gramado, Ciatec…) | só horizontal, só HU, anuência do gestor… | `excecoes.yaml` |
+| Lei 6.031/1988 e Lei 9.199/1996 (Barão Geraldo) | herança do CA básico pela LC 208 (fora desses casos, CA básico = 1) | CA básico |
+| Exceções por loteamento (Chácara Primavera, Fazenda Taquaral, Parque Taquaral, Vila Brandina…; Sítios Alto da Nova Campinas, Gramado, Ciatec…) | só horizontal, só HU, anuência do gestor… **Para nós: HMV proibido nesses quarteirões** | `excecoes.yaml` |
 
-**Estadual (SP):** Decreto 69.118/2024 e Instruções Técnicas do Corpo de Bombeiros (IT-11: saídas de emergência) · Graprohab (loteamentos e condomínios) · CETESB · SP Águas (antigo DAEE: travessias e APP) · Código Sanitário (Dec. 12.342/1978; conferir o que ainda se aplica).
+**Estadual (SP):** **Decreto 69.118/2024** (Regulamento de Segurança contra Incêndio) e as **Instruções Técnicas do CBPMESP** (§6.4) · Código Sanitário (Dec. 12.342/1978; conferir o que ainda se aplica) · CETESB · SP Águas (antigo DAEE: travessias e APP).
 
-**Federal:** Estatuto da Cidade (Lei 10.257/2001) · Lei 6.766/1979 (parcelamento; faixa não edificável) · Lei 13.465/2017 (condomínio de lotes, direito de laje) · Lei 4.591/1964 (incorporação) · Lei 10.931/2004 (patrimônio de afetação e RET) · **LC 214/2025 (IBS/CBS)**, cuja transição mexe no RET a partir de 2027 · Código Florestal (Lei 12.651/2012) e Lei 14.285/2021 (APP urbana) · MCMV (Lei 14.620/2023 e portarias do MCID) · Decreto 9.451/2018 (unidades adaptáveis) · LBI (Lei 13.146/2015) e Estatuto do Idoso (vagas) · DECEA/COMAER (plano de zona de proteção de Viracopos) · Lei 12.378/2010 (atribuição do arquiteto).
+**Federal:** Estatuto da Cidade (Lei 10.257/2001) · **Código Civil, art. 1.301** (janela a menos de 1,5 m da divisa: pega o embasamento colado na divisa) · Lei 4.591/1964 (incorporação) · Lei 10.931/2004 (patrimônio de afetação e RET) · **LC 214/2025 (IBS/CBS)**, cuja transição mexe no RET a partir de 2027 · Código Florestal (Lei 12.651/2012) e Lei 14.285/2021 (APP urbana) · MCMV (Lei 14.620/2023 e portarias do MCID) · Decreto 9.451/2018 (unidades adaptáveis) · LBI (Lei 13.146/2015) e Estatuto do Idoso (vagas) · DECEA/COMAER (plano de zona de proteção de Viracopos) · Lei 12.378/2010 (atribuição do arquiteto).
 
 **Normas técnicas (ABNT):**
 
@@ -149,7 +159,7 @@ A obter ou confirmar na Fase 0: **hierarquia viária** (decide permissões na ZR
 | 9077 | saídas de emergência (com a IT-11 de SP) |
 | 5665 | tráfego de elevadores (HMV) |
 | 12721 | áreas reais e equivalentes, base do custo pelo CUB |
-| 15575 | desempenho (parede de geminação: parte 4) |
+| 15575 | desempenho (acústica entre unidades e pisos, partes 3 e 4) |
 | 16416 | pisos permeáveis na taxa de permeabilidade |
 | 16537 | piso tátil |
 | 14653-2 | avaliação de imóveis urbanos: **método involutivo** (quanto pagar pelo terreno) |
@@ -198,31 +208,33 @@ cidade: campinas-sp
 base: "LC 208/2018 consolidada até 2026-11-30"     # versão
 regime_outorga: vigente                            # ou "plc-42-2026"
 zonas:
-  ZM1:
-    nome: Zona Mista 1
-    ca_min: {valor: 0.25, fonte: {norma: LC 208/2018, dispositivo: "art. __, II, a",
-             trecho: "o CA min será equivalente a 0,25", pagina: 27}}
-    ca_max: {valor: 1.0, fonte: {...}}
+  ZM2:
+    nome: Zona Mista 2
+    ca_min: {valor: 0.5, fonte: {...}}
+    ca_max: {valor: 2.0, fonte: {...}}
+    ca_bas: {valor: null, origem: "consulta do lote (herança da Lei 6.031/1988; senão 1)"}
     tipologias: {valor: [HU, HMH, HMV, CSEI, HCSEI], fonte: {...}}
-    HMH:
-      lote_area_m2: {min: 200, max: 32400, fonte: {...}}
-      testada_min_m: {valor: 8, fonte: {...}}
-      densidade_uh_ha:              # faixas por área do lote
-        faixas:
-          - {ate_m2: 3000, min: 20, max: 100}
-          - {ate_m2: 5000, min: 20, max: 80}
-          - {acima_m2: 5000, min: 20, max: 50}
-        fonte: {...}
-      unidade_sobreposta: {valor: "1, se lote ≤ 5.000 m² e respeitado o nº máx. de pavimentos", fonte: {...}}
-      afastamentos: {...}           # por faixa de área do lote
+    HMV:
+      testada_min_m: {valor: 16, fonte: {norma: LC 208/2018, dispositivo: "HMV, I",
+                      trecho: "testada mínima de 16,00m", pagina: 35}}
+      lote_area_m2: {min: 1000, max: 32400, fonte: {...}}
+      densidade_uh_ha: {min: 20, max: 440, fonte: {...}}
+      altura_max_m: {valor: 37, fonte: {...}}           # comum HMV/CSEI/HCSEI
+      tp: {faixas: [{ate_m2: 5000, valor: 0.1}, {parte_acima_m2: 5000, valor: 0.2}], fonte: {...}}
+comum_HMV:                          # vale para todas as zonas onde HMV é permitida
+  recuo_frente_fundo_m: {ate_h: 100, valor: 5, acima: "5 + ((h-100)/2.6)*0.35", fonte: {...}}
+  recuo_lateral_m:      {ate_h: 80,  valor: 2, acima: "2 + ((h-80)/2.6)*0.35",  fonte: {...}}
+  afast_fundo_m:   {a_partir_h: 10, ate_h: 58, valor: 6, acima: "6 + ((h-58)/2.6)*0.35", fonte: {...}}
+  afast_lateral_m: {a_partir_h: 10, ate_h: 37, valor: 3, acima: "3 + ((h-37)/2.6)*0.35", fonte: {...}}
+  entre_edificacoes_m: {valor: 6, exceto: subsolos, fonte: {...}}
 lacunas:
   - id: L01
-    pergunta: "Densidade dá número fracionário de UH: arredonda para baixo?"
-    decisao: "para baixo (conservador) até confirmar com a SEPLURB"
+    pergunta: "Nas fórmulas acima de 37/58 m, 'h' é a altura do prédio inteiro ou de cada trecho (escalonado)?"
+    decisao: "prédio inteiro (conservador) até confirmar com a SEPLURB/arquiteto"
     data: 2026-12-xx
 ```
 
-Os números acima são do **texto original da LC 208/2018** (cópia de maio/2025). Entram na base só depois de conferidos com o texto consolidado e as alterações.
+Os números acima são do **texto original da LC 208/2018** (cópia de maio/2025). Entram na base só depois de conferidos com o texto consolidado e as alterações. Os números de artigo também.
 
 ### 5.2 Como preencher (uma vez por versão da lei)
 
@@ -232,18 +244,70 @@ Os números acima são do **texto original da LC 208/2018** (cópia de maio/2025
 4. **Revisão por você**, numa tela que mostra campo, valor e trecho lado a lado. Só o que você aprova entra na base.
 5. **Testes com lotes reais:** 3 a 5 certidões ou consultas reais (inclusive o terreno do Reserva Paulicéia) viram casos de teste com resultado esperado.
 
-### 5.3 Exemplo do que o motor faz (HMH, ZM1, lote 10 × 25 m)
+### 5.3 O que a LC 208 diz para HMV (texto original; a conferir)
+
+| Parâmetro | ZM1 | ZM2 | ZM4 | ZC2 | ZC4 |
+|---|---|---|---|---|---|
+| HMV permitida | sim | sim | sim | sim | sim (na ZR, não) |
+| Lote mín–máx (m²) | 1.000–32.400 | 1.000–32.400 | 500–32.400 | 500–32.400 | 500–32.400 |
+| Testada mínima | 16 m | 16 m | 16 m | 16 m | 16 m |
+| Densidade (UH/ha) | 10–220 | 20–440 | 100–880 | 100–500 | 200–1.000 (CA bás. 5: 500–1.250) |
+| Densidade EHIS (máx.) | 264 | 528 | 1.056 | 600 | 1.200 (1.500) |
+| CA mín / máx | 0,25 / 1 | 0,5 / 2 | 1 / 4 | 0,5 / 2 | 1 / 4 |
+| Altura máxima | 23 m | 37 m | sem teto na LC 208 (manda Viracopos e o envelope) | idem | idem |
+| TP | 0,1 até 5.000 m²; 0,2 na parte acima | idem | idem (dispensada ≤ 250 m²) | 0,1 (lote > 400 m²) | 0,1 (lote > 400 m²) |
+
+Regras comuns de HMV (todas as zonas):
+
+- **Recuos** (das ruas): frente e fundo 5 m até 100 m de altura; lateral de esquina 2 m até 80 m. Acima disso, `+0,35 m a cada 2,6 m`. Na ZC2/ZC4, recuo facultativo até 10 m de altura quando houver fruição pública de alargamento (obrigatória na ZC4 e na APG Centro).
+- **Afastamentos** (das divisas com vizinhos), **só para a parte acima de 10 m**: fundo 6 m (até 58 m), laterais 3 m (até 37 m); acima disso, `+0,35 m a cada 2,6 m`. Lote de esquina: o fundo vira lateral. APG Centro: laterais dispensados.
+- **Entre prédios do mesmo lote:** 6 m (subsolos fora).
+- **Altura** é medida do nível mais baixo do térreo até o topo da laje de cobertura do último andar. Caixa d'água, casa de máquinas e barrilete não contam como andar.
+- **CA não computa:** garagem (em qualquer pavimento, para HMV), caixa d'água/casa de máquinas, e até **5% da área construída total** em lazer comum, varandas, terraços, equipamentos e funcionários.
+- **Subsolo** pode ocupar recuos e afastamentos se a laje do 1º subsolo ficar até 0,50 m acima do passeio e sem aberturas para a rua. Subsolo a ≥ 2 m do lençol freático (laudo de sondagem).
+- **Portaria** até 10 m² pode ficar no recuo. **Recuo frontal** é de uso comum do condomínio. **Fechamento da frente** com 2/3 de permeabilidade visual. Via de pedestres até as unidades ≥ 1,20 m. UH mínima de 20 m².
+- **Lote antigo (anterior a dez/2018):** pode receber HMV **independentemente das dimensões** (lote e testada), se HMV for permitida na zona. Isso abre lotes de ZM1/ZM2 com menos de 1.000 m² ou testada < 16 m. Vale conferir caso a caso na certidão.
+- **Loja no térreo** muda a tipologia para HCSEI (mista), com outras faixas de densidade e, no PLC 42/2026, desconto na outorga. Não é o foco, mas o motor avisa quando compensa.
+
+### 5.4 Exemplo do que o motor faz (HMV, ZM2, lote 30 × 50 m, meio de quadra)
 
 | Passo | Resultado | Fonte |
 |---|---|---|
-| Zona do lote | ZM1 | WMS `lpous2018_…` ou Zoneamento On-Line |
-| HMH é permitida? | sim | LC 208, Permissões de Ocupação (ZM1: HU, HMH, HMV, CSEI, HCSEI) |
-| Lote ≥ 200 m² e testada ≥ 8 m? | 250 m², 10 m: ok | LC 208, parâmetros da HMH |
-| Densidade máx. (lote ≤ 3.000 m²) | 100 UH/ha × 0,025 ha = **2,5 UH** → **lacuna L01** (arredondamento) → 2 UH | LC 208, HMH, III, b, 1 |
-| Potencial | CA máx 1,0 → até 250 m² computáveis. Outorga não se aplica | LC 208, ZM1 |
-| Unidade sobreposta | admitida 1, se o nº de pavimentos permitir | LC 208, HMH, III, b, 4 |
-| Envelope | recuos e afastamentos da HMH pela faixa do lote → polígono edificável | LC 208, HMH, IV |
-| Produto | 2 sobrados de até ~125 m² computáveis + vagas (Anexo V) | motor |
+| Zona do lote | ZM2 | WMS `lpous2018_…` ou Zoneamento On-Line |
+| HMV é permitida? | sim | LC 208, permissões de ocupação |
+| Lote ≥ 1.000 m² e testada ≥ 16 m? | 1.500 m² e 30 m: ok | LC 208, parâmetros da HMV, I e II |
+| Densidade | 0,15 ha × 20–440 → **mín. 3, máx. 66 UH** | LC 208, HMV, III, b |
+| Potencial | CA máx 2 → **3.000 m² computáveis**. CA básico vem da certidão: se for 1, os 1.500 m² acima dele pagam outorga | LC 208, ZM2 + consulta do lote |
+| Envelope, embasamento (0–10 m) | só o recuo frontal de 5 m → **30 × 45 = 1.350 m²** por pavimento, colado nas divisas (janelas a ≥ 1,5 m: Código Civil) | LC 208, comuns HMV, III |
+| Envelope, torre (10–37 m) | + 3 m nas laterais e 6 m no fundo → **24 × 39 = 936 m²** por andar | LC 208, comuns HMV, II |
+| Teto | **37 m** (ZM2) e Viracopos, o que for menor | LC 208 + COMAER |
+| TP | 0,1 × 1.500 = **150 m²** permeáveis | LC 208, TP, III, b |
+| **Quem manda** | o envelope comporta ~12.000 m²; o CA, 3.000 m². **Manda o CA.** A densidade só manda com unidades pequenas: 3.000 m² ÷ 66 ≈ 45 m² computáveis por UH, ou seja, uns 36 m² privativos | motor |
+| Produto (ordem de grandeza) | torre de ~300 m² por andar (4 aptos de ~60 m²) × 10 andares ≈ 3.000 m² → ~40 UH, ~31 m de altura, garagem no subsolo (não computa) | motor |
+| Bombeiros | ocupação A-2 (residencial multifamiliar). Altura **~29 m na régua dos bombeiros**, que mede diferente da LC 208 (do piso de saída ao piso do último pavimento) → faixa "23 a 30 m" (a conferir no decreto) → tabela de exigências: tipo e número de escadas, hidrantes, alarme, reserva de incêndio, central de gás | Dec. 69.118/2024 + ITs |
+| Vagas | Anexo V + 2% PCD + 5% idoso | LC 208, Anexo V; NBR 9050 |
+
+### 5.5 Radar da lei
+
+A lei de Campinas está mudando agora, então a base precisa saber **o que vigiar, onde olhar e o que fazer quando mudar**.
+
+| O que vigiar | Situação conhecida (02/12/2026) | Onde olhar | O que muda para nós |
+|---|---|---|---|
+| **PLC 42/2026** (outorga) | aprovado e depois substituído por novo projeto em 17/11/2026 | Câmara Municipal (tramitação), Diário Oficial | CA básico = 1, fórmula da outorga, descontos: custo do terreno |
+| **Código de Obras** (LC 9/2003) | em revisão desde jul/2026 | Prefeitura (SEPLURB), audiências públicas, Diário Oficial | pé-direito, compartimentos, garagem, elevador: o produto |
+| **LC 208/2018** e alterações | texto de 2018 + alterações (a consolidar) | Biblioteca Jurídica, Diário Oficial | qualquer parâmetro do §5.3 |
+| **Plano Diretor** (LC 189/2018) | revisão prevista no ciclo do Estatuto da Cidade | Prefeitura, Câmara | macrozonas, instrumentos |
+| **Bombeiros** (Dec. 69.118/2024 e ITs) | ITs revisadas em 2025 | site do CBPMESP | escadas, saídas, reserva de incêndio: o núcleo |
+| **Viracopos** (plano de zona de proteção) | vigente | DECEA/COMAER | teto de altura |
+| **IBS/CBS** (LC 214/2025) e RET | transição a partir de 2027 | Receita Federal | tributos no fluxo |
+
+Como funciona:
+
+1. **`radar.yaml`** guarda cada item, o endereço onde olhar e o último estado visto (data, nº do projeto, fase da tramitação, hash do PDF).
+2. **`radar.py`**, uma vez por semana, olha cada endereço e compara. Os portais de Campinas só respondem do Brasil, então ele roda na sua máquina ou na VPS. Notícias e andamento também podem vir de uma busca na web feita por uma tarefa agendada do Claude aqui na nuvem, que não depende de IP brasileiro.
+3. **Mudou algo:** o Claude lê o texto novo e lista **quais campos da base mudam** (com trecho e página). Isso vira uma proposta de nova versão da base para você revisar, nunca uma alteração automática.
+4. **Nova versão aprovada:** cada estudo antigo mostra "calculado com a base de AAAA-MM-DD; desde então mudou: CA básico, fórmula da outorga".
+5. **Projeto de lei em tramitação** entra como **cenário** ("regime proposto"), que você liga e desliga no estudo para ver o efeito antes de a lei sair.
 
 ---
 
@@ -255,29 +319,59 @@ Os números acima são do **texto original da LC 208/2018** (cópia de maio/2025
 - Medidas: área, testada (por frente e somada), profundidade média, ângulos.
 - **Matrícula → polígono:** o Claude lê o memorial (rumos/azimutes e distâncias, confrontantes) e o código fecha o polígono. Erro de fechamento acima da tolerância vira lacuna. Área calculada × área da matrícula, como no Leitor (área medida × rótulo).
 
-### 6.2 Envelope legal
+### 6.2 Envelope 3D (o volume máximo que a lei deixa construir)
 
-- **Recuo por face = semiplano:** cada aresta é deslocada para dentro pela sua distância. Edificável = lote ∩ todos os semiplanos (Shapely). Funciona em polígono irregular.
-- **Altura:** gabarito como definido na LC 208 (do ponto mais alto ao piso mais baixo) e teto de Viracopos. Recuos que crescem com a altura viram um envelope por pavimento.
-- **TO, TP, CA, densidade** fecham o volume e o número de unidades. O resultado é o **menor dos limites**, e o relatório diz qual deles manda.
+O envelope é calculado **em fatias de altura**, porque a LC 208 muda as distâncias conforme o prédio sobe:
 
-### 6.3 Produtos
+```
+ altura        o que vale (HMV)                                planta da fatia
+ ─────────────────────────────────────────────────────────────────────────────
+ acima de 37 m lateral cresce 0,35 m a cada 2,6 m              encolhe a cada andar
+ (58/80/100 m: idem para fundo, recuo lateral e frontal)
+ 10 a 37 m    + afastamento 3 m das laterais, 6 m do fundo     "torre"
+ 0 a 10 m     só os recuos das ruas (frente 5 m)               "embasamento", colado
+                                                               nas divisas
+ subsolo      pode ocupar recuos (laje ≤ 0,50 m acima do passeio)
+ ─────────────────────────────────────────────────────────────────────────────
+ teto = menor entre: altura máx. da zona (ZM1 23 m, ZM2 37 m), Viracopos, e o
+ que o usuário pedir
+```
 
-**HMH, casas geminadas e sobrados (Fase 3):**
-- Arranjos: casas lado a lado na testada, ou em fita perpendicular com acesso lateral (corredor ou viela interna).
-- Número de unidades = mín(densidade, geometria, vagas, área mínima desejada).
-- Parede de geminação (NBR 15575-4), vagas por unidade, área permeável, lazer opcional.
-- Saída: implantação 2D (SVG), 3D (three.js), quadro de áreas.
+- **Cada face com sua distância:** cada aresta do lote vira um semiplano deslocado para dentro pela distância que vale para ela naquela altura (frente = recuo; divisa = afastamento; esquina = concordância `rR = rA − (R1 + R2)/2`). Fatia = lote ∩ semiplanos (Shapely). Funciona em lote irregular.
+- **Fatias:** o motor calcula a planta permitida em 0–10 m, 10–37 m e, se houver, nos degraus acima. Empilhadas, viram o sólido 3D do three.js, transparente, com o prédio proposto dentro.
+- **Teto de Viracopos:** superfície da zona de proteção do aeródromo (camada `restricoes_aeroportuarias`) convertida em altura máxima sobre o terreno.
+- **Lacunas já conhecidas:** o "h" das fórmulas (prédio inteiro ou cada trecho, L01); a altura dos bombeiros e a da LC 208 são medidas diferentes (o motor calcula as duas e mostra as duas).
+- **Quem manda:** CA, densidade, TP e o envelope fecham o volume e o número de unidades. O resultado é o **menor dos limites**, e o relatório diz qual deles manda (no exemplo do §5.4, o CA).
 
-**HMV, prédio (Fase 6):** lâmina com rotação ótima dentro do envelope, núcleo (escada pela IT-11 e NBR 9077, elevadores pela NBR 5665 e pelo Código de Obras), garagem (térreo/subsolo, rampa, `vagas.py`), pódio e lazer, outorga onerosa pela fórmula vigente ou proposta.
+### 6.3 O prédio (HMV)
 
-**Loteamento e condomínio (Fase 7):** Lei 6.766, LC 208 (quadras, áreas públicas, vias, Anexo I), Graprohab.
+- **Torre ou lâmina** dentro da fatia da torre, com rotação e posição otimizadas (testar a cada 5°, colar na frente ou no fundo, uma torre ou duas com 6 m entre elas).
+- **Pavimento tipo:** área-alvo por apartamento, nº de aptos por andar, área comum (circulação, núcleo). O nº de andares sai de `mín(teto, CA, densidade)`.
+- **Núcleo** dimensionado pelos bombeiros e pelas normas (§6.4): escadas (tipo, nº, largura), antecâmara ou pressurização, elevadores (NBR 5665 e Código de Obras), shafts. É o núcleo que define quanto do andar vira área vendável.
+- **Embasamento:** térreo (portaria, lazer, acesso), garagem no térreo ou em subsolo com rampa (`vagas.py`), área permeável de 10% ou 20%.
+- **Outorga:** potencial acima do CA básico × fórmula vigente, ou a do PLC 42/2026 como cenário.
+- **Saída:** implantação 2D (SVG), corte esquemático, 3D (three.js) com o envelope, quadro de áreas (computável, não computável, privativa, comum, garagem).
 
-### 6.4 Regras transversais
+### 6.4 Bombeiros e regras transversais
 
-- **Vagas:** Anexo V da LC 208 (quantidade, acesso, acumulação antes da guarita, faixa de desaceleração) + Código de Obras (dimensões) + NBR 9050 (PCD) + idoso (5%).
-- **Incêndio:** IT-11 e Decreto 69.118/2024 para o tipo de escada e as saídas (HMV).
-- **Acessibilidade:** Decreto 9.451/2018 (unidades adaptáveis) e NBR 9050.
+**Bombeiros (Decreto Estadual 69.118/2024 + Instruções Técnicas do CBPMESP).** O prédio residencial é ocupação **A-2**. A altura, medida do jeito dos bombeiros, cai numa faixa do decreto. Ocupação + altura + área dão a **tabela de exigências**. O motor transforma em geometria e área o que mexe no projeto:
+
+| O que | Norma | Efeito no estudo |
+|---|---|---|
+| Tipo de escada (comum, enclausurada, à prova de fumaça) e antecâmara/pressurização | IT-11 (saídas de emergência), NBR 9077, IT de pressurização | área do núcleo por andar |
+| Nº de escadas, largura (pela população), distância máxima a percorrer | IT-11 | 1 ou 2 núcleos; comprimento do corredor |
+| Hidrantes e reserva técnica de incêndio | IT de hidrantes e mangotinhos | volume da caixa d'água, casa de bombas |
+| Central de GLP | IT de GLP | posição no térreo, distância das divisas |
+| Acesso de viatura | IT de acesso de viatura | faixa livre no térreo, portão |
+| Compartimentação vertical (fachada, shafts) | IT de compartimentação | peitoril/aba entre andares |
+| Detecção, alarme, iluminação, sinalização, extintores, brigada | ITs respectivas | custo, não geometria |
+
+A Fase 1 digita, da edição vigente, a tabela de exigências de A-2 por altura e as tabelas da IT-11 que o motor usa (`bombeiros.yaml`, cada número com item da IT). O motor **não** faz o projeto de incêndio: ele garante que o estudo já reserva o espaço que o projeto vai exigir.
+
+**Outras:**
+- **Vagas:** Anexo V da LC 208 (quantidade, acesso, acumulação antes da guarita, faixa de desaceleração) + Código de Obras (dimensões) + NBR 9050 (PCD 2%) + idoso (5%).
+- **Acessibilidade:** Decreto 9.451/2018 (unidades adaptáveis) e NBR 9050 (rotas, rampas).
+- **Código Civil, art. 1.301:** janela a menos de 1,5 m da divisa é proibida. Pega o embasamento colado na divisa.
 - **"⚖ por quê?":** cada número pode ser clicado e mostra a regra, o artigo e o trecho.
 
 ### 6.5 Economia
@@ -315,7 +409,8 @@ Detalhe técnico: as citações automáticas da API não funcionam junto com sa�
 
 - **Mapa** (Leaflet, que lê WMS nativamente): base OSM, foto aérea, camadas de Campinas com liga/desliga, clique no lote (zona + código cartográfico), soma de lotes vizinhos, desenho de vértices.
 - **Painel da zona:** zona, macrozona, sobreposições, tipologias permitidas e parâmetros com o ⚖ de cada um. Lacunas em destaque.
-- **Programa:** tipologia (HMH/HMV), nº de unidades ou "máximo", pavimentos, área-alvo por unidade, vagas.
+- **Envelope 3D:** o volume máximo do lote, transparente, girável no celular, com o prédio proposto dentro e as cotas de cada recuo e afastamento.
+- **Programa (HMV):** nº de unidades ou "máximo", área-alvo por apartamento, aptos por andar, nº de andares ou "máximo", garagem (térreo/subsolo), vagas por unidade.
 - **Resultado:** implantação 2D, 3D, quadro de áreas, custo, VGV, margem, involutivo, sensibilidade. Botão "Abrir no simulador F&F".
 - **Celular primeiro**, como o `obra.html` e o simulador.
 
@@ -329,14 +424,16 @@ Detalhe técnico: as citações automáticas da API não funcionam junto com sa�
 
 | Fase | Entrega | Pronto quando | Prazo estimado |
 |---|---|---|---|
-| **0. Fontes** | script de verificação rodado **da sua máquina**; leis baixadas; 3–5 certidões de lotes reais juntadas | sabemos se o WMS devolve zona e geometria por ponto; temos os textos oficiais | 1 semana |
-| **1. Base legal** | `zonas.yaml` (ZR, ZM1, ZM2, ZM4, ZC2, ZC4) para HU/HMH/HMV, `vagas.yaml`, `outorga.yaml`, `excecoes.yaml`; tela de revisão | todos os campos com trecho conferido e aprovados por você | 2–3 semanas |
+| **0. Fontes** | script de verificação rodado **no Brasil** (sua máquina); leis baixadas; 3–5 certidões de lotes reais juntadas | sabemos se o WMS devolve zona e geometria por ponto; temos os textos oficiais | 1 semana |
+| **1. Base legal HMV + bombeiros + radar** | `zonas.yaml` (ZM1, ZM2, ZM4, ZC2, ZC4, só HMV), `vagas.yaml`, `outorga.yaml`, `excecoes.yaml`, `bombeiros.yaml` (A-2), `radar.yaml`; tela de revisão | todos os campos com trecho conferido e aprovados por você | 2–3 semanas |
 | **2. Lote e zona** | mapa + clique → lote, zona e regras; desenho; DXF | os 3–5 lotes reais dão a mesma zona da certidão | 2 semanas |
-| **3. Motor HMH** | envelope + geminados/sobrados + vagas + 2D/3D + áreas | o Reserva Paulicéia e mais 2 lotes conferem com o que o arquiteto aprovou | 3 semanas |
-| **4. Economia** | custo (CUB/SINAPI), VGV, fluxo, TIR, involutivo, ponte com o simulador | os números do Reserva Paulicéia batem com a planilha atual | 2 semanas |
-| **5. Documentos e laudo** | matrícula/certidão → dados e polígono; laudo; relatório PDF; DXF | relatório completo de um lote real em < 10 min | 2 semanas |
-| **6. HMV** | prédio: lâmina, núcleo, garagem, outorga | um prédio aprovado em Campinas reproduzido com ±5% de área | 3–4 semanas |
-| **7. Expansão** | mercado (Censo, OSM, CAGED), loteamento/condomínio, cidades da RMC | conforme a necessidade | — |
+| **3. Envelope 3D** | fatias por altura, recuos e afastamentos por face, teto da zona e de Viracopos, "quem manda"; 3D no celular | o envelope de um prédio aprovado em Campinas contém o prédio real, e as cotas batem com o projeto | 2 semanas |
+| **4. Prédio HMV** | torre/lâmina, pavimento tipo, núcleo pelos bombeiros, garagem, outorga, quadro de áreas | um prédio aprovado em Campinas reproduzido com ±5% de área computável e o mesmo nº de unidades | 3–4 semanas |
+| **5. Economia** | custo (CUB/SINAPI), VGV, fluxo, TIR, involutivo, ponte com o simulador | os números de um estudo real batem com a planilha que você usa hoje | 2 semanas |
+| **6. Documentos e laudo** | matrícula/certidão → dados e polígono; laudo; relatório PDF; DXF | relatório completo de um lote real em < 10 min | 2 semanas |
+| **7. Expansão** | mercado (Censo, OSM, CAGED), cidades da RMC | conforme a necessidade | — |
+
+**Atalho para ver algo cedo:** as Fases 1 a 3 podem começar com **um lote só** (o primeiro que você mandar) e uma zona só. Em ~3 semanas já dá para ver o envelope 3D desse lote no celular, antes de a base estar completa.
 
 Cidades da RMC que valem a pena depois: Valinhos, Vinhedo, Indaiatuba, Paulínia, Sumaré, Hortolândia, Jaguariúna. Cada uma tem lei e GIS próprios. Algumas (Sumaré, por exemplo) publicam lotes em WMS. Outras só têm o mapa da lei em PDF, e aí é preciso vetorizar.
 
@@ -384,31 +481,38 @@ Da PexARQ não há nada público no GitHub (a busca por "pexarq" volta vazia).
 - **Nada da PexARQ entra no nosso código:** nem código, nem o GeoJSON processado deles, nem as APIs. A análise serviu para entender o produto. Vamos direto às fontes públicas.
 - **Uso educado de serviços públicos:** cache local de tudo, poucas requisições, User-Agent identificado; Nominatim a no máximo 1 req/s.
 - **Portais de anúncios** proíbem raspagem: comparáveis por coleta manual ou assistida.
-- **Lei muda:** versão por estudo e aviso quando a base muda (PLC 42/2026 e revisão do Código de Obras estão em curso agora).
+- **Lei muda:** versão por estudo, radar semanal e aviso quando a base muda (PLC 42/2026 e revisão do Código de Obras estão em curso agora, §5.5).
+- **Interpretação:** onde a lei é ambígua (o "h" das fórmulas, por exemplo), o motor usa a leitura conservadora e registra a lacuna até alguém da prefeitura ou o arquiteto confirmar.
 - **Responsabilidade técnica:** é triagem interna. Aprovação exige certidão/consulta prévia e projeto com arquiteto (CAU).
-- **Dados pessoais (LGPD):** matrículas e IPTU ficam em `estudos/<nome>/documentos/`, **fora do git**.
+- **Repositório público:** o `kcagostinho/ageo` é público (tem GitHub Pages). Matrículas, IPTU, certidões, estudos de terreno e preços **não entram nele** (`.gitignore` já exclui `viabilidade/estudos/` e as saídas da Fase 0). Se a ferramenta for guardar estudos, melhor um repositório privado. LGPD vale para matrículas e dados de proprietários.
 - **Bloqueio de IP estrangeiro:** a coleta roda no Brasil (sua máquina ou VPS).
 
 ---
 
-## 13. Próximos passos (Fase 0)
+## 13. Passo a passo para começar
 
-1. **Rodar da sua máquina** (Windows: Git Bash ou PowerShell com `curl`):
+**Você (esta semana):**
+
+1. **Rodar o script da Fase 0 no seu computador** (precisa ser no Brasil). No Git Bash, na pasta do repositório:
    ```bash
-   W='https://cache-wms2.campinas.sp.gov.br/cgi-bin/mapserv/?map=/srv/www/sistemas-seplan/wms2.campinas.sp.gov.br/html/map_files/wms_zoneamento.map'
-   # 1) Quais camadas e formatos existem
-   curl -s "$W&SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0" -o wms_caps.xml
-   curl -s "$W&SERVICE=WFS&REQUEST=GetCapabilities" -o wfs_caps.xml
-   # 2) Zona num ponto (lat/lon do terreno; WMS 1.3.0 em EPSG:4326 usa lat,lon)
-   LAT=-22.9056; LON=-47.0608; D=0.0005
-   BBOX=$(awk -v a=$LAT -v o=$LON -v d=$D 'BEGIN{printf "%.6f,%.6f,%.6f,%.6f", a-d, o-d, a+d, o+d}')
-   curl -s "$W&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=lpous2018_zoneamento_pids_lc_550&QUERY_LAYERS=lpous2018_zoneamento_pids_lc_550&CRS=EPSG:4326&BBOX=$BBOX&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=text/plain"
-   # (testar também INFO_FORMAT=application/vnd.ogc.gml e a camada "propriedades")
-   # 3) Consulta oficial de um lote (código cartográfico de 12 dígitos do IPTU)
-   curl -s "https://zoneamento.campinas.sp.gov.br/novo_zoneamento/zoneamento_novo_detalhe.php?cod_cartografico=XXXXXXXXXXXX" -o lote.html
+   bash viabilidade/fase0/verificar_campinas.sh <lat> <lon> <código cartográfico>
    ```
-   Mande os arquivos gerados que eu monto o `camadas.yaml` e o leitor de zona.
-2. **Baixar as leis** na Biblioteca Jurídica e no Diário Oficial: LC 189/2018, LC 208/2018 (consolidada), LC 207/2018, LC 550/2025, a da APA e a LC 9/2003. Acompanhar o PLC 42/2026.
-3. **Juntar 3–5 certidões ou consultas** de lotes que conhecemos, a começar pelo terreno do Reserva Paulicéia.
-4. **Decidir onde roda:** sua máquina (mais simples) ou uma VPS em São Paulo (acessível pelo celular e resolve o bloqueio de IP).
-5. **Se o WMS não devolver atributos:** pedido via e-SIC à SEPLURB do shapefile do zoneamento, dos lotes e da hierarquia viária.
+   Ele testa o WMS/WFS da SEPLAN (zona, lote, macrozona, sobrezoneamento, Viracopos, APA), o Zoneamento On-Line e a Biblioteca Jurídica, e grava as respostas em `viabilidade/fase0/saida_<data>/` (fora do git). Anexe o `resumo.txt` e os arquivos com conteúdo no chat.
+2. **Mandar 3 a 5 lotes de verdade**: código cartográfico (12 dígitos, no carnê do IPTU) ou lat/lon, e a certidão de uso do solo ou o print do Zoneamento On-Line de cada um. De preferência em zonas diferentes (ZM2, ZM4, ZC).
+3. **Mandar um prédio aprovado em Campinas** que sirva de gabarito (implantação, cortes e quadro de áreas do projeto aprovado). É contra ele que o envelope e o motor do prédio vão ser conferidos.
+4. **Baixar os textos oficiais** na Biblioteca Jurídica: LC 208/2018 (consolidada, com as alterações), LC 189/2018, LC 207/2018, LC 550/2025, a lei da APA e a LC 9/2003. Do site do CBPMESP: Decreto 69.118/2024 e as ITs da tabela do §6.4.
+
+**Eu (já posso começar, sem depender do Brasil):**
+
+5. **Motor do envelope 3D** com as regras HMV do texto de 2018 (marcadas "a conferir"): lote → fatias por altura → sólido 3D no celular. Teste com o lote 30 × 50 m do §5.4.
+6. **`zonas.yaml` HMV** das cinco zonas, com trecho e página, e a tela de revisão para você aprovar campo a campo. Quando chegar o texto consolidado, troco a fonte e o código aponta o que mudou.
+7. **`radar.yaml`** com os itens do §5.5 e, se você quiser, uma tarefa semanal que busca na web o andamento do PLC 42/2026 e do Código de Obras.
+
+**Depois do que você mandar:**
+
+8. `camadas.yaml` e leitor de zona pelo clique no mapa (Fase 2), conferido contra as certidões.
+9. `bombeiros.yaml` (A-2) e o núcleo do prédio (Fase 4), conferidos contra o prédio aprovado.
+
+**Para eu rodar comandos no seu computador** (e não depender de você para cada coleta): o Remote Control mostra a pasta "KAIQUE" do computador "Kaique", mas ela não está disponível para sessões na nuvem. O motivo não é certo. As causas comuns são a pasta ficar dentro de uma pasta oculta logo abaixo da pasta do usuário, ou o app Claude do Windows precisar de atualização. Atualizar o app e escolher a pasta do repositório em Configurações → Claude Code → Remote Control pode resolver, mas pode ser que a tela não ofereça como adicionar pastas. Alternativa: uma VPS pequena em São Paulo.
+
+**Se o WMS não devolver atributos:** pedido via e-SIC à SEPLURB do shapefile do zoneamento, dos lotes e da hierarquia viária.
