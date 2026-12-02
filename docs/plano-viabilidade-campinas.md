@@ -4,7 +4,11 @@
 >
 > Base: [`analise-pexarq.md`](analise-pexarq.md). Reaproveita o Leitor de projetos (branch `claude/personal-projects-reader-program-p92yw5`: `cub.py`, `sinapi.py`, `vagas.py`, three.js, `obra.html`).
 >
-> **Produto: só HMV (habitação multifamiliar vertical, o prédio).** HMH (geminados e sobrados) está fora do escopo. Os três pilares: **base de leis**, **envelope 3D** e **bombeiros**.
+> **Produto: só HMV (habitação multifamiliar vertical, o prédio), padrão econômico.** HMH (geminados e sobrados) está fora do escopo. Os três pilares: **base de leis**, **envelope 3D** e **bombeiros**. Cada terreno é calculado no **regime de mercado (LC 208)** e nos **regimes da Cohab (LC 312/2021)**, lado a lado.
+>
+> A pergunta que a ferramenta responde: **achei o terreno; o que consigo construir nele?** Recuos (e como reduzi-los, inclusive em esquina), altura, CA, densidade, **quantas vagas cabem** e, daí, **quantos apartamentos**.
+>
+> O mapa das regras, zona por zona, está em [`parametros-campinas.md`](parametros-campinas.md).
 
 Status: rascunho de planejamento · revisão 2 (só HMV) · 02/12/2026
 
@@ -14,16 +18,18 @@ Status: rascunho de planejamento · revisão 2 (só HMV) · 02/12/2026
 
 | PexARQ | Nossa versão | Fase |
 |---|---|---|
-| Base de lei estruturada por zona, com fonte por campo | **Campinas a fundo, só o que vale para HMV** (LC 189/2018, LC 208/2018 e alterações, Código de Obras), revisada campo a campo por você | 1 |
+| Base de lei estruturada por zona, com fonte por campo | **Campinas a fundo, todas as zonas, só o que vale para HMV** (LC 189/2018, LC 208/2018 e alterações, Código de Obras, roteiro de análise HMV da Prefeitura), revisada campo a campo por você | 1 |
+| Regimes de interesse social | **EHIS (LC 208, art. 117), EHIS-Cohab Tipos A e B e EHMP-Cohab (LC 312/2021)**: CA +1, densidade 1.500 UH/ha, afastamentos de 3 m, vagas opcionais, contrapartida de 2% das unidades | 1 |
 | Acompanhar mudança de lei | **Radar da lei** (§5.5): PLC 42/2026, revisão do Código de Obras, alterações da LC 208, ITs dos bombeiros | 1 |
-| Clicar no lote no mapa | Mapa com as camadas WMS oficiais de Campinas (zoneamento, macrozona, sobrezoneamento, APA, Viracopos, lotes) | 2 |
+| Clicar no lote no mapa | Mapa com as camadas WMS oficiais de Campinas (zoneamento, macrozona, sobrezoneamento, APA, Viracopos, lotes). **Se o mapa não responder, a zona e o CA básico são digitados da Ficha Informativa** | 2 |
+| Terreno de esquina | Qual rua vira frente (5 m) e qual vira lateral (2 m), fundo como lateral, curva de concordância, acesso a 6 m da esquina, e as alavancas para reduzir recuo (`parametros-campinas.md`, §6) | 3 |
 | Desenhar ou importar o terreno | Desenho, DXF do topógrafo e **matrícula → polígono** (rumos e distâncias, com conferência do fechamento) | 2 / 6 |
 | **Envelope 3D** | Volume máximo do lote: embasamento até 10 m, torre com afastamentos que crescem com a altura, teto da zona e de Viracopos (§6.2) | **3** |
 | Prédio (torre/lâmina, núcleo, garagem) | **HMV, prioridade 1**: torre dentro do envelope, núcleo dimensionado pelos bombeiros, garagem com rampa | **4** |
 | **Bombeiros** | Decreto 69.118/2024 + ITs do CBPMESP + NBR 9077: escadas, saídas, hidrantes, reserva de incêndio, central de gás, acesso de viatura (§6.4) | 1 / 4 |
 | Geminado/sobrado (HMH) | **Fora do escopo** | — |
 | Loteamento e condomínio | Fora do escopo por ora | — |
-| Vagas com rampa e cota PCD | Reaproveita `vagas.py` do Leitor + regras do Anexo V da LC 208 | 4 |
+| **Vagas: exigidas × que cabem** | Quantas a lei exige (por regime) e quantas cabem no térreo e nos subsolos, com rampa; o nº de apartamentos sai do menor entre CA, densidade, envelope e vagas. Reaproveita `vagas.py` do Leitor | 4 |
 | Custo (NBR 12721 × CUB) | Reaproveita `cub.py` e `sinapi.py` | 5 |
 | VGV, margem, fluxo, sensibilidade | Mesmo modelo, ligado ao simulador F&F | 5 |
 | Laudo pela lei (IA) | Mesmo desenho: código decide, Claude cita e confere vigência | 6 |
@@ -246,6 +252,8 @@ Os números acima são do **texto original da LC 208/2018** (cópia de maio/2025
 
 ### 5.3 O que a LC 208 diz para HMV (texto original; a conferir)
 
+Resumo. O mapa completo (todas as zonas, Barão Geraldo, APA, regimes da Cohab, vagas e esquina) está em [`parametros-campinas.md`](parametros-campinas.md).
+
 | Parâmetro | ZM1 | ZM2 | ZM4 | ZC2 | ZC4 |
 |---|---|---|---|---|---|
 | HMV permitida | sim | sim | sim | sim | sim (na ZR, não) |
@@ -300,6 +308,9 @@ A lei de Campinas está mudando agora, então a base precisa saber **o que vigia
 | **Bombeiros** (Dec. 69.118/2024 e ITs) | ITs revisadas em 2025 | site do CBPMESP | escadas, saídas, reserva de incêndio: o núcleo |
 | **Viracopos** (plano de zona de proteção) | vigente | DECEA/COMAER | teto de altura |
 | **IBS/CBS** (LC 214/2025) e RET | transição a partir de 2027 | Receita Federal | tributos no fluxo |
+| **LC 312/2021** (EHIS-Cohab) e Decreto 22.237/2022 | em vigor; fluxo novo com anuência prévia da Cohab (set/2026) | site da Cohab, Diário Oficial | todo o regime de interesse social |
+| **Habita Centro** (projeto de lei) | em consulta pública (2026) | Prefeitura, Câmara | incentivos no Centro (ISS 2%, ITBI) |
+| **Resoluções e ordens de serviço da SEPLURB** (vagas, área permeável) | Res. 01/2019, Res. 02/2020, O.S. 04/2019, O.S. 01/2021 | Diário Oficial | vagas e permeabilidade |
 
 Como funciona:
 
@@ -345,6 +356,7 @@ O envelope é calculado **em fatias de altura**, porque a LC 208 muda as distân
 
 ### 6.3 O prédio (HMV)
 
+- **Regime:** o mesmo terreno é calculado em mercado (LC 208), EHIS (LC 208, art. 117), EHMP-Cohab e EHIS-Cohab B e A (LC 312), lado a lado, com o que cada um dá e custa (outorga, contrapartida de 2%, faixa de renda dos compradores).
 - **Torre ou lâmina** dentro da fatia da torre, com rotação e posição otimizadas (testar a cada 5°, colar na frente ou no fundo, uma torre ou duas com 6 m entre elas).
 - **Pavimento tipo:** área-alvo por apartamento, nº de aptos por andar, área comum (circulação, núcleo). O nº de andares sai de `mín(teto, CA, densidade)`.
 - **Núcleo** dimensionado pelos bombeiros e pelas normas (§6.4): escadas (tipo, nº, largura), antecâmara ou pressurização, elevadores (NBR 5665 e Código de Obras), shafts. É o núcleo que define quanto do andar vira área vendável.
@@ -425,10 +437,10 @@ Detalhe técnico: as citações automáticas da API não funcionam junto com sa�
 | Fase | Entrega | Pronto quando | Prazo estimado |
 |---|---|---|---|
 | **0. Fontes** | script de verificação rodado **no Brasil** (sua máquina); leis baixadas; 3–5 certidões de lotes reais juntadas | sabemos se o WMS devolve zona e geometria por ponto; temos os textos oficiais | 1 semana |
-| **1. Base legal HMV + bombeiros + radar** | `zonas.yaml` (ZM1, ZM2, ZM4, ZC2, ZC4, só HMV), `vagas.yaml`, `outorga.yaml`, `excecoes.yaml`, `bombeiros.yaml` (A-2), `radar.yaml`; tela de revisão | todos os campos com trecho conferido e aprovados por você | 2–3 semanas |
+| **1. Base legal HMV + bombeiros + radar** | `zonas.yaml` (**todas as zonas**: onde HMV é permitida e com quais parâmetros, inclusive Barão Geraldo e APA), `regimes.yaml` (EHIS, EHIS-Cohab A/B, EHMP-Cohab), `vagas.yaml`, `outorga.yaml`, `excecoes.yaml`, `bombeiros.yaml` (A-2), `radar.yaml`; tela de revisão | todos os campos com trecho conferido e aprovados por você | 2–3 semanas |
 | **2. Lote e zona** | mapa + clique → lote, zona e regras; desenho; DXF | os 3–5 lotes reais dão a mesma zona da certidão | 2 semanas |
 | **3. Envelope 3D** | fatias por altura, recuos e afastamentos por face, teto da zona e de Viracopos, "quem manda"; 3D no celular | o envelope de um prédio aprovado em Campinas contém o prédio real, e as cotas batem com o projeto | 2 semanas |
-| **4. Prédio HMV** | torre/lâmina, pavimento tipo, núcleo pelos bombeiros, garagem, outorga, quadro de áreas | um prédio aprovado em Campinas reproduzido com ±5% de área computável e o mesmo nº de unidades | 3–4 semanas |
+| **4. Prédio HMV** | torre/lâmina, pavimento tipo, núcleo pelos bombeiros, garagem, outorga, quadro de áreas | um prédio aprovado em Campinas reproduzido com ±5% de área computável e o mesmo nº de unidades (candidato público: o EHIS-Cohab Tipo B de 2.974,75 m², 17 pavimentos e 108 unidades do TAC 2024.19.0008) | 3–4 semanas |
 | **5. Economia** | custo (CUB/SINAPI), VGV, fluxo, TIR, involutivo, ponte com o simulador | os números de um estudo real batem com a planilha que você usa hoje | 2 semanas |
 | **6. Documentos e laudo** | matrícula/certidão → dados e polígono; laudo; relatório PDF; DXF | relatório completo de um lote real em < 10 min | 2 semanas |
 | **7. Expansão** | mercado (Censo, OSM, CAGED), cidades da RMC | conforme a necessidade | — |
@@ -498,7 +510,8 @@ Da PexARQ não há nada público no GitHub (a busca por "pexarq" volta vazia).
    bash viabilidade/fase0/verificar_campinas.sh <lat> <lon> <código cartográfico>
    ```
    Ele testa o WMS/WFS da SEPLAN (zona, lote, macrozona, sobrezoneamento, Viracopos, APA), o Zoneamento On-Line e a Biblioteca Jurídica, e grava as respostas em `viabilidade/fase0/saida_<data>/` (fora do git). Anexe o `resumo.txt` e os arquivos com conteúdo no chat.
-2. **Mandar 3 a 5 lotes de verdade**: código cartográfico (12 dígitos, no carnê do IPTU) ou lat/lon, e a certidão de uso do solo ou o print do Zoneamento On-Line de cada um. De preferência em zonas diferentes (ZM2, ZM4, ZC).
+2. **Mandar 3 a 5 lotes de verdade**: código cartográfico (12 dígitos, no carnê do IPTU) ou lat/lon, e a **Ficha Informativa** (ou o print do Zoneamento On-Line) de cada um. De preferência em zonas diferentes (ZM2, ZM4, ZC), e **o terreno de esquina** que você já viu.
+   - Para um deles, pedir à Cohab a **Certidão Informativa** (grátis, por e-mail, até 15 dias úteis): fecha as dúvidas do regime Cohab (lacunas C1–C7 de `parametros-campinas.md`).
 3. **Mandar um prédio aprovado em Campinas** que sirva de gabarito (implantação, cortes e quadro de áreas do projeto aprovado). É contra ele que o envelope e o motor do prédio vão ser conferidos.
 4. **Baixar os textos oficiais** na Biblioteca Jurídica: LC 208/2018 (consolidada, com as alterações), LC 189/2018, LC 207/2018, LC 550/2025, a lei da APA e a LC 9/2003. Do site do CBPMESP: Decreto 69.118/2024 e as ITs da tabela do §6.4.
 
