@@ -423,7 +423,7 @@ Detalhe técnico: as citações automáticas da API não funcionam junto com sa�
 
 > A experiência de uso (telas no padrão da OSPA Place, design system da AGEO, jornadas e estados) está em [`ux-viabilidade.md`](ux-viabilidade.md), com um protótipo clicável em [`viabilidade/ux/prototipo.html`](../viabilidade/ux/prototipo.html). Esta seção fica como lista do que a interface precisa ter.
 >
-> **Primeira versão funcional:** [`viabilidade/web/estudo.html`](../viabilidade/web/estudo.html) (como usar em [`viabilidade/web/README.md`](../viabilidade/web/README.md)). Ainda falta: clicar o lote no mapa da Prefeitura, juntar lotes vizinhos, importar DXF/KML e as camadas de restrição.
+> **Primeira versão funcional:** [`viabilidade/web/estudo.html`](../viabilidade/web/estudo.html) (como usar em [`viabilidade/web/README.md`](../viabilidade/web/README.md)). Lote clicável: o `servidor_local.py` repassa ao Zoneamento On-Line as consultas `calc_cartografico.php` (desenho e código) e `calc_zona.php` (zona e CA), achadas na Fase 0. O site não tem CORS, por isso o servidor local. Ainda falta: testar contra o servidor real, juntar lotes vizinhos, importar DXF/KML e as camadas de restrição.
 
 - **Mapa** (Leaflet, que lê WMS nativamente): base OSM, foto aérea, camadas de Campinas com liga/desliga, clique no lote (zona + código cartográfico), soma de lotes vizinhos, desenho de vértices.
 - **Painel da zona:** zona, macrozona, sobreposições, tipologias permitidas e parâmetros com o ⚖ de cada um. Lacunas em destaque.

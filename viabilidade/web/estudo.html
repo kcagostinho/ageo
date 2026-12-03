@@ -184,6 +184,18 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;fo
 .fbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r);font-size:12.5px;box-shadow:0 1px 3px rgba(0,0,0,.06);white-space:nowrap}
 .fbtn:hover{background:var(--hover)}
 .fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fbtn.pmcchip{cursor:default;color:var(--ok)}
+.fbtn.pmcchip i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.fbtn.pmcchip[hidden]{display:none!important}
+.pmcpop .leaflet-popup-content{margin:10px 12px;font:12.5px/1.45 var(--font);color:var(--tx)}
+.pmcpop .leaflet-popup-content-wrapper{border-radius:var(--r)}
+.pmc-z{font-weight:600;font-size:14px;color:var(--brand)}
+.pmc-z small{font-weight:400;font-size:11.5px;color:var(--mut)}
+.pmc-l{margin-top:4px}
+.pmc-st{margin-top:4px;font-size:11.5px;color:var(--mut)}
+.pmc-st.warn{color:var(--accent-tx)}
+.pmc-b{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pmc-b .btn{text-decoration:none}
 .vseg{box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .vseg button{height:32px}
 .pane{position:absolute;inset:0}
@@ -273,6 +285,7 @@ table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;fo
     <div class="vtop">
       <form class="srch" id="fBusca" role="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="busca" type="text" placeholder="Endereço em Campinas" aria-label="Buscar endereço"><button class="iconbtn" type="button" data-act="aqui" title="Estou no terreno" style="border:0;width:28px;height:28px"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button></form>
       <button class="fbtn" data-act="desenhar" id="bDesenhar"><svg class="i" viewBox="0 0 24 24"><path d="M4 20 8 6l9 3 3 9zM4 20l4-14"/></svg>Desenhar lote</button>
+      <span class="fbtn pmcchip" id="pmcChip" hidden title="Toque num lote do mapa para ver zona e código e usar o desenho da Prefeitura"><i></i>Lotes clicáveis</span>
       <span class="sp"></span>
       <div class="seg vseg" id="segVista"></div>
     </div>

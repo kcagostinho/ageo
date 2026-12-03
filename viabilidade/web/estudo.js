@@ -348,7 +348,7 @@
     const g = geometria(S);
     const tipos = g.tipos;
     const comp = (i) => { const a = g.pts[i], b = g.pts[(i + 1) % g.pts.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
-    const opts = (t) => ["frente", "rua_lateral", "rua_fundo", "divisa_lateral", "divisa_fundo"].map(k => `<option value="${k}" ${t === k ? "selected" : ""}>${esc(M.NOME_TIPO[k])}</option>`).join("");
+    const opts = (t) => ["frente", "rua_lateral", "rua_fundo", "divisa_lateral", "divisa_fundo", "chanfro"].map(k => `<option value="${k}" ${t === k ? "selected" : ""}>${esc(M.NOME_TIPO[k])}</option>`).join("");
     return `<div class="tbox"><table class="t"><thead><tr><th>Lado</th><th class="r">Medida</th><th>Tipo</th></tr></thead><tbody>${tipos.map((t, i) => `<tr><td>${i + 1}</td><td class="r">${n2(comp(i))} m</td><td><select data-lado="${i}" aria-label="Tipo do lado ${i + 1}" style="height:28px;border:1px solid var(--line2);border-radius:4px;background:#fff;max-width:100%">${opts(t)}</select></td></tr>`).join("")}</tbody></table></div>
     <p class="note">Arraste os vértices no mapa para ajustar. Mude o tipo de cada lado aqui: a frente é a rua do acesso de pedestres.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="desenhar">${icon(ICON.lapis)}Redesenhar</button><button class="btn sm" data-act="reclassificar">Refazer tipos (lado 1 = frente)</button></div>`;
@@ -607,6 +607,8 @@
     L.control.layers(bases, { "Zoneamento (Prefeitura)": zon, "Lotes (Prefeitura)": lotes }, { position: "bottomright", collapsed: true }).addTo(map);
     gLote = L.layerGroup().addTo(map);
     gDesenho = L.layerGroup().addTo(map);
+    PMC.camadaLotes = lotes;
+    PMC.g = L.layerGroup().addTo(map);
     map.on("click", cliqueMapa);
     map.on("mousemove", e => { if (desenho) pintarDesenho(e.latlng); });
   }
@@ -682,7 +684,11 @@
     UI.tab = "lote"; enquadrou = false; pintarAbaInteira(); calcular();
   }
   function cliqueMapa(e) {
-    if (!desenho) return;
+    if (!desenho) {
+      if (PMC.on) consultarLotePMC(e.latlng);
+      else if (!PMC.dica && map.getZoom() >= 17) { PMC.dica = true; aviso("Para clicar nos lotes da Prefeitura, abra o app pelo abrir_terrenos.bat (precisa do Python)."); }
+      return;
+    }
     if (desenho.ll.length >= 3) {
       const p0 = map.latLngToContainerPoint(desenho.ll[0]), p = map.latLngToContainerPoint(e.latlng);
       if (p0.distanceTo(p) < 14) { fecharDesenho(); return; }
@@ -708,6 +714,209 @@
     const n = ll.length;
     const db = $("#drawbar"); db.hidden = false;
     db.innerHTML = `<span>${n < 2 ? "Toque nos cantos do lote, começando pelos <b>dois cantos da frente</b>" : n < 3 ? "Continue pelos outros cantos" : "Toque no primeiro ponto ou em Fechar"} · ${n} ponto${n === 1 ? "" : "s"}</span><button class="btn sm" data-act="desfazer" ${n ? "" : "disabled"}>Desfazer</button><button class="btn sm" data-act="cancelarDesenho">Cancelar</button><button class="btn sm pri" data-act="fecharDesenho" ${n >= 3 ? "" : "disabled"}>Fechar lote</button>`;
+  }
+
+  // ------------------------------------------------------------ lotes clicáveis
+  // Só funciona com a página aberta pelo servidor_local.py: ele repassa ao Zoneamento On-Line
+  // (calc_cartografico.php = desenho e código do lote; calc_zona.php = zona e CA básico),
+  // porque o site da Prefeitura não deixa outra página ler as respostas direto (sem CORS).
+  const PMC = { on: false, dica: false, camadaLotes: null, g: null, ultimo: null, seq: 0 };
+  async function pmc(rota, params) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const res = await fetch("/pmc/" + rota + "?" + new URLSearchParams(params), { signal: ctl.signal, cache: "no-store" });
+      const j = await res.json();
+      if (!j || !j.ok) throw new Error((j && j.erro) || "sem resposta");
+      return j.dado;
+    } catch (e) {
+      throw new Error(e.name === "AbortError" ? "a Prefeitura demorou demais" : e.message);
+    } finally { clearTimeout(t); }
+  }
+  async function ligarPMC() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    try {
+      const res = await fetch("/pmc/status", { cache: "no-store" });
+      const j = await res.json(); if (!j || !j.ok) return;
+    } catch (e) { return; }
+    PMC.on = true;
+    $("#pmcChip").hidden = false;
+    if (map && PMC.camadaLotes && !map.hasLayer(PMC.camadaLotes)) PMC.camadaLotes.addTo(map);
+  }
+  const fmtCodigo = (c) => c && c.length === 12 ? `${c.slice(0, 4)}.${c.slice(4, 6)}.${c.slice(6, 8)}.${c.slice(8)}` : c || "";
+  const txt = (v) => v == null ? "" : String(v).trim();
+  // GeoJSON (Polygon, MultiPolygon, Feature…) → maior anel externo como [[lat, lng], …]
+  function anelMaior(g) {
+    const aneis = [];
+    const visita = (x) => {
+      if (!x || typeof x !== "object") return;
+      if (x.type === "Feature") visita(x.geometry);
+      else if (x.type === "FeatureCollection") (x.features || []).forEach(visita);
+      else if (x.type === "GeometryCollection") (x.geometries || []).forEach(visita);
+      else if (x.type === "Polygon" && Array.isArray(x.coordinates)) aneis.push(x.coordinates[0]);
+      else if (x.type === "MultiPolygon" && Array.isArray(x.coordinates)) x.coordinates.forEach(p => Array.isArray(p) && aneis.push(p[0]));
+    };
+    visita(g);
+    let melhor = null, am = 0;
+    aneis.forEach(a => {
+      if (!Array.isArray(a) || a.length < 4) return;
+      const ll = a.map(c => [+c[1], +c[0]]);
+      if (!ll.every(p => p[0] > -24 && p[0] < -22 && p[1] > -48 && p[1] < -46)) return; // não é lat/lng de Campinas
+      let s = 0; ll.forEach((p, i) => { const q = ll[(i + 1) % ll.length]; s += p[1] * q[0] - q[1] * p[0]; });
+      if (Math.abs(s) > am) { am = Math.abs(s); melhor = ll; }
+    });
+    return melhor;
+  }
+  function lerLotePMC(d) {
+    if (!d || typeof d !== "object") return null;
+    const cod = txt(d.cod_cartografico).replace(/\D/g, "");
+    let g = d.poligono;
+    if (typeof g === "string") { try { g = JSON.parse(g); } catch (e) { g = null; } }
+    return { cod, anel: anelMaior(g), verificado: d.tipo_geometria === "didc.lotes", semVerificacao: d.tipo_geometria === "didc.lotes_sem_verificacao", qt: txt(d.quarteirao), qd: txt(d.quadra), lt: txt(d.lote) };
+  }
+  // Nome da zona na Prefeitura ("ZM2", "ZM1-C BG", "ZAE-PIDS AA"…) → chave da base do app
+  function zonaPMC(d) {
+    if (!d || typeof d !== "object") return null;
+    let texto = txt(d.zoneamento), chave = null;
+    const norm = (s) => s.toUpperCase().replace(/[\s_–-]+/g, "-");
+    if (texto) {
+      chave = R.ordemZonas.find(z => norm(z) === norm(texto)) || null;
+      if (!chave && /PIDS|INOV/i.test(texto) && R.zonas.PIDS) chave = "PIDS";
+    } else if (txt(d.zoneamento_apa)) { texto = "APA: " + txt(d.zoneamento_apa); chave = R.zonas.APA ? "APA" : null; }
+    else if (txt(d.expansao_zoneamento) && txt(d.expansao_zoneamento) !== "ZEU") { texto = txt(d.expansao_zoneamento); chave = R.ordemZonas.find(z => norm(z) === norm(texto)) || null; }
+    const ca = parseFloat(txt(d.coeficiente_basico).replace(",", "."));
+    return { texto, chave, ca: isFinite(ca) && ca > 0 ? ca : null, macro: txt(d.macrozona), rua: txt(d.rua_nome) };
+  }
+  async function consultarLotePMC(latlng) {
+    const meu = ++PMC.seq;
+    const caixa = document.createElement("div"); caixa.className = "pmc";
+    caixa.innerHTML = `<div class="pmc-st">Consultando a Prefeitura…</div>`;
+    const pop = L.popup({ maxWidth: 290, minWidth: 220, className: "pmcpop", autoPanPadding: [20, 70] }).setLatLng(latlng).setContent(caixa).openOn(map);
+    PMC.g.clearLayers();
+    const q = { lat: latlng.lat.toFixed(7), lng: latlng.lng.toFixed(7) };
+    const [rc, rz] = await Promise.allSettled([pmc("cartografico", q), pmc("zona", q)]);
+    if (meu !== PMC.seq || !map.hasLayer(pop)) return;
+    if (rc.status === "rejected" && rz.status === "rejected") {
+      caixa.innerHTML = `<b>A Prefeitura não respondeu.</b><div class="pmc-st">${esc(rc.reason.message)}</div>`;
+      return;
+    }
+    const lote = rc.status === "fulfilled" ? lerLotePMC(rc.value) : null;
+    const zona = rz.status === "fulfilled" ? zonaPMC(rz.value) : null;
+    PMC.ultimo = Object.assign({ zona }, lote || {});
+    if (lote && lote.anel) L.polygon(lote.anel, { color: lote.semVerificacao ? "#EB6D4E" : "#1C48A4", weight: 3, fillOpacity: 0.12, interactive: false }).addTo(PMC.g);
+    const h = [];
+    if (zona && zona.texto) {
+      const zb = zona.chave && R.zonas[zona.chave];
+      h.push(`<div class="pmc-z">${esc(zona.texto)}${zb ? ` <small>${esc(zb.nome)}</small>` : ""}</div>`);
+      if (!zona.chave) h.push(`<div class="pmc-st">Zona fora da base do app: escolha na aba Lote.</div>`);
+      else if (zb && zb.hmv === false) h.push(`<div class="pmc-st warn">Esta zona não permite prédio (HMV).</div>`);
+    } else h.push(`<div class="pmc-z">Zona não informada</div>`);
+    const linhas = [];
+    if (lote && lote.cod) linhas.push(`Código <b class="mono">${esc(fmtCodigo(lote.cod))}</b>`);
+    if (zona && zona.ca) linhas.push(`CA básico ${n2(zona.ca)}`);
+    if (lote && (lote.qt || lote.lt)) linhas.push([lote.qt && "Qt " + esc(lote.qt), lote.qd && "Qd " + esc(lote.qd), lote.lt && "L " + esc(lote.lt)].filter(Boolean).join(" · "));
+    if (zona && zona.macro) linhas.push(esc(zona.macro));
+    if (linhas.length) h.push(`<div class="pmc-l">${linhas.join("<br>")}</div>`);
+    if (lote && lote.anel) {
+      h.push(`<div class="pmc-st">${lote.semVerificacao ? "Desenho sem verificação da Prefeitura: confira as medidas." : "Desenho do cadastro da Prefeitura."}</div>`);
+      h.push(`<div class="pmc-b"><button type="button" class="btn pri sm" data-pmc="usar">Usar este lote</button>${lote.cod && lote.cod.length === 12 ? `<a class="btn sm" target="_blank" rel="noopener" href="https://zoneamento.campinas.sp.gov.br/novo_zoneamento/zoneamento_novo_detalhe.php?cod_cartografico=${lote.cod}">Ficha</a>` : ""}</div>`);
+    } else if (rc.status === "rejected") h.push(`<div class="pmc-st">Não consegui o lote: ${esc(rc.reason.message)}</div>`);
+    else h.push(`<div class="pmc-st">Nenhum lote neste ponto. Toque dentro de um lote (camada Lotes ligada, zoom perto).</div>`);
+    caixa.innerHTML = h.join("");
+    const b = caixa.querySelector('[data-pmc="usar"]');
+    if (b) b.addEventListener("click", () => usarLotePMC(b));
+  }
+  // Tira o ponto repetido do fim, pontos colados (< 0,3 m) e pontos quase alinhados (< 0,15 m fora da reta).
+  function limparAnel(ll) {
+    if (ll.length > 1 && ll[0][0] === ll[ll.length - 1][0] && ll[0][1] === ll[ll.length - 1][1]) ll = ll.slice(0, -1);
+    const pr = projecao(ll[0][0], ll[0][1], 0, 0, 0);
+    const pts = ll.map(p => ({ ll: p, m: pr.deLL(p[0], p[1]) }));
+    let mudou = true;
+    while (mudou && pts.length > 3) {
+      mudou = false;
+      for (let i = 0; i < pts.length && pts.length > 3; i++) {
+        const n = pts.length, a = pts[(i - 1 + n) % n].m, b = pts[i].m, c = pts[(i + 1) % n].m;
+        const L0 = Math.hypot(c[0] - a[0], c[1] - a[1]), dab = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const h = L0 > 1e-6 ? Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / L0 : dab;
+        if (dab < 0.3 || h < 0.15) { pts.splice(i, 1); mudou = true; i--; }
+      }
+    }
+    return pts.map(p => p.ll);
+  }
+  // Descobre quais lados dão para a rua: pergunta à Prefeitura que lote existe 4 m para fora
+  // do meio de cada lado. Sem lote = rua (ou área pública); outro lote = divisa.
+  async function sondarLados(ll, cod) {
+    const pr = projecao(ll[0][0], ll[0][1], 0, 0, 0);
+    let pts = ll.map(p => pr.deLL(p[0], p[1]));
+    if (M.areaAssinada(pts) < 0) { ll = ll.slice().reverse(); pts = pts.slice().reverse(); }
+    const n = pts.length, res = new Array(n).fill("?");
+    const sonda = async (i) => {
+      const a = pts[i], b = pts[(i + 1) % n], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L0 < 1.5) return "?";
+      const nx = (b[1] - a[1]) / L0, ny = -(b[0] - a[0]) / L0; // para fora (anti-horário)
+      const q = pr.paraLL([(a[0] + b[0]) / 2 + nx * 4, (a[1] + b[1]) / 2 + ny * 4]);
+      try {
+        const d = await pmc("cartografico", { lat: q[0].toFixed(7), lng: q[1].toFixed(7) });
+        const c = txt(d && d.cod_cartografico).replace(/\D/g, "");
+        return !c ? "rua" : c === cod ? "mesmo" : "vizinho";
+      } catch (e) { return "?"; }
+    };
+    let k = 0;
+    await Promise.all([0, 1, 2, 3].map(async () => { while (k < n) { const i = k++; res[i] = await sonda(i); } }));
+    return { ll, pts, res };
+  }
+  function tiposPelasSondas(pts, res) {
+    const n = pts.length;
+    const comp = (i) => { const a = pts[i], b = pts[(i + 1) % n]; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
+    const dir = (i) => { const a = pts[i], b = pts[(i + 1) % n], L0 = comp(i) || 1; return [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0]; };
+    const rua = (i) => res[(i + n) % n] === "rua";
+    const ruas = pts.map((_, i) => i).filter(rua);
+    if (!ruas.length) return null;
+    // lado curto entre dois lados de rua = canto chanfrado que já vem no desenho
+    const ch = new Set(ruas.filter(i => comp(i) < 6 && rua(i - 1) && rua(i + 1)));
+    // Frente: lado de rua que tem divisa do lado oposto (o fundo); entre esses, o mais curto
+    // com 5 m ou mais (a testada costuma ser o lado curto). O usuário confere na aba Lote.
+    const dot = (i, j) => { const a = dir(i), b = dir(j); return a[0] * b[0] + a[1] * b[1]; };
+    let cand = ruas.filter(i => !ch.has(i));
+    if (!cand.length) cand = ruas;
+    const comFundo = cand.filter(i => pts.some((_, j) => !rua(j) && dot(i, j) < -0.5));
+    if (comFundo.length) cand = comFundo;
+    const largos = cand.filter(i => comp(i) >= 5);
+    if (largos.length) cand = largos;
+    const f = cand.reduce((a, i) => comp(i) < comp(a) ? i : a);
+    const d0 = dir(f);
+    return pts.map((_, i) => {
+      if (i === f) return "frente";
+      if (ch.has(i)) return "chanfro";
+      const d = dir(i), c = d[0] * d0[0] + d[1] * d0[1];
+      if (rua(i)) return c < -0.5 ? "rua_fundo" : "rua_lateral";
+      return c < -0.5 ? "divisa_fundo" : "divisa_lateral";
+    });
+  }
+  async function usarLotePMC(botao) {
+    const u = PMC.ultimo; if (!u || !u.anel) return;
+    if (botao) { botao.disabled = true; botao.textContent = "Lendo os lados…"; }
+    let ll = limparAnel(u.anel);
+    if (ll.length < 3) { aviso("O desenho deste lote veio incompleto."); return; }
+    const s = await sondarLados(ll, u.cod);
+    let tipos = tiposPelasSondas(s.pts, s.res);
+    const achouRua = !!tipos;
+    ll = s.ll;
+    if (tipos) { const f = tipos.indexOf("frente"); ll = ll.slice(f).concat(ll.slice(0, f)); tipos = tipos.slice(f).concat(tipos.slice(0, f)); }
+    else tipos = M.classificar(s.pts);
+    if (desenho) cancelarDesenho();
+    map.closePopup(); PMC.g.clearLayers();
+    S.forma = "mapa"; S.mapa = { ll, tipos };
+    if (u.cod) S.codigo = u.cod;
+    const z = u.zona;
+    if (z && z.chave) { S.zona = z.chave; S.fonteZona = "online"; }
+    if (z && z.ca) S.caBas = z.ca;
+    if (/^(Novo estudo|Exemplo|Lote \d{4}\.\d\d\.\d\d\.\d{4}$)/.test(S.nome) && u.cod) S.nome = "Lote " + fmtCodigo(u.cod);
+    UI.tab = "lote"; enquadrou = false;
+    pintarAbaInteira(); pintarTopo(); calcular();
+    const nr = tipos.filter(t => /^(frente|rua_)/.test(t)).length;
+    aviso(!achouRua ? "Lote carregado. Não achei a rua pela Prefeitura: confira qual lado é a frente na aba Lote."
+      : z && !z.chave ? "Lote carregado. A zona não está na base do app: escolha na aba Lote."
+      : `Lote carregado: ${nr === 1 ? "1 lado de rua" : nr + " lados de rua"}. Confira a frente na aba Lote.`);
   }
 
   // ------------------------------------------------------------ 3D e planta
@@ -774,6 +983,7 @@
     $("#map").hidden = UI.vista !== "mapa"; $("#v3d").hidden = UI.vista !== "3d"; $("#planta").hidden = UI.vista !== "planta";
     $("#bDesenhar").style.display = UI.vista === "mapa" ? "" : "none";
     $("#fBusca").style.display = UI.vista === "mapa" ? "" : "none";
+    $("#pmcChip").style.display = UI.vista === "mapa" ? "" : "none";
     if (UI.vista === "mapa" && map) setTimeout(() => map.invalidateSize(), 0);
     if (UI.vista !== "mapa" && desenho) cancelarDesenho();
   }
@@ -841,7 +1051,7 @@
   }
   function ajuda() {
     abrirPainel("Como usar", `<p><b>1. Lote.</b> Digite frente e profundidade (retângulo) ou desenhe o lote no mapa, tocando nos cantos a partir dos dois da frente. Marque esquina e rua nos fundos.</p>
-    <p><b>2. Zona.</b> Escolha a zona e o CA básico da <b>Ficha Informativa</b> ou do Zoneamento On-Line. O mapa da Prefeitura só abre de internet no Brasil; o da zona aqui é só para olhar.</p>
+    <p><b>2. Zona.</b> Escolha a zona e o CA básico da <b>Ficha Informativa</b> ou do Zoneamento On-Line. Aberto pelo <b>abrir_terrenos.bat</b>, basta tocar num lote do mapa: a zona, o código e o desenho vêm do Zoneamento On-Line (só de internet no Brasil).</p>
     <p><b>3. Resultado.</b> O número grande é o máximo de apartamentos. "Quem manda" mostra os limites: CA, densidade, altura e recuos, vagas e a sua planta-tipo. Toque num limite para ver a conta e o artigo da lei.</p>
     <p><b>4. Regime e lei.</b> No topo da gaveta troque o regime (Mercado, EHIS, Cohab B, Cohab A, EHMP) e o cenário (lei vigente ou PLC 98/2026, que ainda não é lei).</p>
     <p><b>5. Premissas.</b> Área do apartamento, aptos por andar, subsolos, preço e custo. O ponto laranja avisa o que está fora do padrão.</p>
@@ -974,7 +1184,21 @@
     const q = $("#busca").value.trim(); if (!q || !map) return;
     const m = q.match(/^\s*(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)\s*$/);
     if (m) { map.setView([+m[1].replace(",", "."), +m[2].replace(",", ".")], 19); return; }
-    if (/^\d{12}$/.test(q.replace(/\D/g, "")) && q.replace(/[\d.\-\s]/g, "") === "") { S.codigo = q.replace(/\D/g, ""); UI.tab = "lote"; pintarAbaInteira(); pintarTopo(); salvarAtual(); aviso("Código cartográfico guardado na aba Lote."); return; }
+    if (/^\d{12}$/.test(q.replace(/\D/g, "")) && q.replace(/[\d.\-\s]/g, "") === "") {
+      const cod = q.replace(/\D/g, "");
+      if (PMC.on) {
+        try {
+          const d = await pmc("codigo", { cod });
+          const lat = parseFloat(txt(d && d.latitude).replace(",", ".")), lng = parseFloat(txt(d && d.longitude).replace(",", "."));
+          if (isFinite(lat) && isFinite(lng) && lat > -24 && lat < -22 && lng > -48 && lng < -46) {
+            map.setView([lat, lng], 19); consultarLotePMC(L.latLng(lat, lng)); return;
+          }
+          aviso(txt(d && d.erro) ? "Prefeitura: " + txt(d.erro) : "A Prefeitura não achou este código.");
+        } catch (err) { aviso("A Prefeitura não respondeu: " + err.message); }
+        return;
+      }
+      S.codigo = cod; UI.tab = "lote"; pintarAbaInteira(); pintarTopo(); salvarAtual(); aviso("Código cartográfico guardado na aba Lote."); return;
+    }
     // Nominatim primeiro; se falhar (ele pode recusar páginas abertas do computador), Photon. Os dois usam dados do OpenStreetMap.
     const nominatim = async () => {
       const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&viewbox=-47.30,-22.65,-46.80,-23.10&bounded=1&q=" + encodeURIComponent(q + ", Campinas, SP");
@@ -1004,7 +1228,8 @@
   mostrarVista();
   pintarAbaInteira();
   calcular();
+  ligarPMC();
   window.addEventListener("resize", () => { if (map) map.invalidateSize(); });
   // para testes no navegador
-  window.__estudo = { get estado() { return S; }, get resultado() { return r; }, calcular };
+  window.__estudo = { get estado() { return S; }, get resultado() { return r; }, get mapa() { return map; }, calcular };
 })();

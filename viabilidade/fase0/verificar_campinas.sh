@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fase 0 — verifica as fontes de dados de Campinas para a ferramenta de viabilidade.
 # Pergunta principal: dá para deixar os lotes "clicáveis" (clicar no mapa e trazer o desenho do
-# lote, o código cartográfico e a zona)?
+# lote, o código cartográfico e a zona)? A seção 6 testa as consultas que fazem isso.
 #
 # Precisa rodar NO BRASIL: os servidores da prefeitura derrubam conexões de fora.
 # No Windows: abra o Git Bash na pasta do repositório e rode
@@ -135,6 +135,28 @@ if [ -n "$COD" ]; then
   descobrir "lote_$COD.html" "$Z/novo_zoneamento/zoneamento_novo_detalhe.php" lote
 fi
 baixa bibjuri.html "https://bibjuri.campinas.sp.gov.br/"
+
+echo "== 6. Consultas do Zoneamento On-Line que deixam o lote clicável" | tee -a "$OUT/resumo.txt"
+# Achadas no zoneamento.js do site: calc_cartografico.php (desenho e código do lote) e
+# calc_zona.php (zona e CA básico). Testa o ponto e mais quatro em volta (~15 m), porque
+# um ponto na rua não cai em lote nenhum.
+n=0
+for d in "0 0" "0.00013 0" "-0.00013 0" "0 0.00014" "0 -0.00014"; do
+  set -- $d
+  la=$(awk -v a="$LAT" -v x="$1" 'BEGIN{printf "%.7f", a+x}')
+  lo=$(awk -v o="$LON" -v x="$2" 'BEGIN{printf "%.7f", o+x}')
+  baixa "pmc_lote_$n.json" "$Z/novo_zoneamento/calc_cartografico.php?X=$lo&Y=$la&srid=4326"
+  [ "$n" = 0 ] && baixa pmc_zona.json "$Z/novo_zoneamento/calc_zona.php?X=$lo&Y=$la"
+  n=$((n+1))
+done
+if [ -n "$COD" ]; then
+  baixa pmc_codigo.json "$Z/novo_zoneamento/posicao_cartografico_financas.php?cod_cartografico=$COD"
+fi
+for py in py python3 python; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sys; assert sys.version_info >= (3, 7)" >/dev/null 2>&1; then
+    echo "Python para o servidor_local.py: $py ($("$py" --version 2>&1))" | tee -a "$OUT/resumo.txt"; break
+  fi
+done
 
 echo
 echo "Pronto. Arquivos em: $OUT"
