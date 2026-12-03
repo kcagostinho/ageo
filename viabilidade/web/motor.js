@@ -57,6 +57,41 @@
     return pts.map((_, i) => i === 0 ? "frente" : (i === fundo && melhor < -0.5 ? "divisa_fundo" : "divisa_lateral"));
   }
 
+  // Tipos dos lados a partir do que existe do lado de fora de cada um: fora[i] = "rua" (nenhum lote)
+  // ou outra coisa (lote vizinho). Usado com o lote que vem do cadastro da Prefeitura.
+  // Frente: lado de rua com divisa do lado oposto; entre esses, o mais curto que não seja pedaço de
+  // curva (a testada costuma ser o lado curto). Rua ligada à frente pela esquina (direto ou pela
+  // curva) é rua lateral, mesmo em esquina aguda; rua de fundo só depois de passar por uma lateral.
+  function tiposPorVizinhos(pts, fora) {
+    const n = pts.length, md = (i) => ((i % n) + n) % n;
+    const L = (i) => comp(pts[md(i)], pts[md(i + 1)]);
+    const dir = (i) => { const a = pts[md(i)], b = pts[md(i + 1)], l = L(i) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    const dot = (i, j) => { const a = dir(i), b = dir(j); return a[0] * b[0] + a[1] * b[1]; };
+    const rua = (i) => fora[md(i)] === "rua";
+    const ruas = pts.map((_, i) => i).filter(rua);
+    if (!ruas.length) return null;
+    // pedaço de curva: lado curto entre dois lados de rua, virando pouco nas duas pontas
+    const curva = (i) => L(i) < 10 && rua(i - 1) && rua(i + 1) && dot(i - 1, i) > 0.7 && dot(i, i + 1) > 0.7;
+    let cand = ruas.filter(i => L(i) >= 5 && !curva(i));
+    if (!cand.length) cand = ruas;
+    const comFundo = cand.filter(i => pts.some((_, j) => !rua(j) && dot(i, j) < -0.5));
+    if (comFundo.length) cand = comFundo;
+    const f = cand.reduce((a, i) => L(i) < L(a) ? i : a);
+    const tipo = new Array(n).fill(null);
+    tipo[f] = "frente";
+    for (const passo of [1, -1]) {
+      let passouLateral = false;
+      for (let k = 1; k < n && rua(f + passo * k); k++) {
+        const i = md(f + passo * k);
+        if (tipo[i]) break;
+        const c = dot(i, f);
+        tipo[i] = c < -0.5 && passouLateral ? "rua_fundo" : "rua_lateral";
+        if (L(i) >= 5 && Math.abs(c) <= 0.5) passouLateral = true;
+      }
+    }
+    return tipo.map((t, i) => t || (rua(i) ? (dot(i, f) < -0.5 ? "rua_fundo" : "rua_lateral") : (dot(i, f) < -0.5 ? "divisa_fundo" : "divisa_lateral")));
+  }
+
   // Lote retangular: lado 0 = frente (eixo x), lado 1 = direita, 2 = fundo, 3 = esquerda.
   function retangulo(frente, prof, o) {
     o = o || {};
@@ -70,6 +105,7 @@
   }
 
   // Canto chanfrado de 3,50 m (Código de Obras, art. 52) em todo vértice entre dois lados de rua.
+  // Cantos de 135° ou mais já são abertos (curva ou chanfro que vem no desenho do cadastro): ficam como estão.
   function chanfrar(pts, tipos, c) {
     c = c == null ? R.codigoObras.chanfro.v : c;
     const n = pts.length, outP = [], outT = [];
@@ -83,7 +119,7 @@
         const th = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])));
         const s = Math.sin(th / 2);
         const t = s > 0.05 ? c / (2 * s) : 0;
-        if (t > 0.01 && th < Math.PI * 0.95 && t < L1 * 0.45 && t < L2 * 0.45) {
+        if (t > 0.01 && th < Math.PI * 0.75 - 1e-6 && t < L1 * 0.45 && t < L2 * 0.45) {
           outP.push([v[0] + u1[0] * t, v[1] + u1[1] * t]); outT.push("chanfro");
           outP.push([v[0] + u2[0] * t, v[1] + u2[1] * t]); outT.push(tipos[i]);
           feitos++;
@@ -255,13 +291,17 @@
     let { pts, tipos } = normalizar(ent.pts, ent.tipos && ent.tipos.length === ent.pts.length ? ent.tipos : classificar(ent.pts));
     let chanfros = 0;
     if (op.chanfro) { const ch = chanfrar(pts, tipos); pts = ch.pts; tipos = ch.tipos; chanfros = ch.chanfros; }
-    const A = areaAssinada(pts);
+    // Área do desenho (recuos, vagas) × área legal (CA, densidade, permeabilidade, outorga): a lei usa a
+    // área do lote registrada; o desenho do cadastro ou o feito no mapa sai um pouco diferente.
+    const Ageo = areaAssinada(pts);
+    const A = op.areaLegal > 0 ? +op.areaLegal : Ageo;
     const testada = pts.reduce((s, p, i) => s + (tipos[i] === "frente" ? comp(p, pts[(i + 1) % pts.length]) : 0), 0);
     const esquina = tipos.includes("frente") && tipos.includes("rua_lateral");
     out.lote = {
-      pts, tipos, area: A, testada, esquina, chanfros,
+      pts, tipos, area: Ageo, areaLegal: A, areaDaMatricula: op.areaLegal > 0, testada, esquina, chanfros,
       lados: pts.map((p, i) => ({ i, tipo: tipos[i], nome: NOME_TIPO[tipos[i]], comp: comp(p, pts[(i + 1) % pts.length]) })),
     };
+    if (op.areaLegal > 0) chk(Math.abs(Ageo - A) / A > 0.05 ? "conferir" : "ok", `CA, densidade e permeabilidade com a área da matrícula (${fmt(A, 0)} m²); recuos e vagas com o desenho (${fmt(Ageo, 0)} m²).`, { lei: "Matrícula", art: "área do lote", nota: "" });
     if (chanfros) chk("ok", "Canto chanfrado de 3,50 m na esquina (área do lote já descontada).", R.codigoObras.chanfro.fonte);
 
     // ---- HMV permitida?
@@ -401,12 +441,12 @@
     const vagasExig = (uh) => Math.ceil(uh * ratio - 1e-9) + (rotativa ? Math.ceil(uh / R.vagas.rotativa.cada - 1e-9) : 0);
     const plantaTipo = (() => { const tipoA = (melhorP.and[1] || melhorP.and[0]); const cap = isFinite(capAptos) ? capAptos * abUH : Infinity; return Math.min(tipoA ? tipoA.area : 0, cap); })();
     const faixaFrontal = reg.cohab ? 0 : testada * (zona.especial === "BG" ? zona.recuos.frente : 5);
-    const livreTerreo = Math.max(0, A - plantaTipo - tpArea - faixaFrontal - 0.10 * A);
+    const livreTerreo = Math.max(0, Ageo - plantaTipo - tpArea - faixaFrontal - 0.10 * Ageo);
     const vagasTerreo = prog.vagasTerreo ? Math.floor(livreTerreo / prog.m2PorVaga) : 0;
     const subsolos = zona.semSubsolo ? 0 : Math.max(0, Math.round(+prog.subsolos || 0));
     const rampa = (larg) => larg * (3.0 / R.vagas.rampa.max + 2);
-    let porNivel = Math.floor(Math.max(0, A - rampa(3.5)) / prog.m2PorVaga);
-    if (porNivel * subsolos + vagasTerreo > 60) porNivel = Math.floor(Math.max(0, A - rampa(5.5)) / prog.m2PorVaga);
+    let porNivel = Math.floor(Math.max(0, Ageo - rampa(3.5)) / prog.m2PorVaga);
+    if (porNivel * subsolos + vagasTerreo > 60) porNivel = Math.floor(Math.max(0, Ageo - rampa(5.5)) / prog.m2PorVaga);
     const cabemCom = (s) => vagasTerreo + s * porNivel;
     const vagasCabem = cabemCom(subsolos);
     const uhPorVagas = (cabem) => { if (!(ratio > 0 || rotativa)) return Infinity; let u = 0; while (u < 5000 && vagasExig(u + 1) <= cabem) u++; return u; };
@@ -487,7 +527,7 @@
     const privTotal = uh * prog.areaPriv;
     const compUsado = uh * acUH;
     const acimaSolo = andProj.reduce((s, a) => s + (a.k === 1 && op.terreoSemApto ? Math.min(a.area, plateArea || a.area) : (a.uhProj || 0) * abUH), 0);
-    const garagem = subsolos * A;
+    const garagem = subsolos * Ageo;
     const construida = acimaSolo + garagem;
     out.areas = { privTotal, compUsado, naoComputavel: Math.max(0, acimaSolo - compUsado), acimaSolo, garagem, construida, plate: plateArea };
 
@@ -636,7 +676,73 @@
     return g.map(x => `${x.k0 === x.k1 ? `Andar ${x.k0}` : `Andares ${x.k0}–${x.k1}`}: planta ${fmt(x.area, 0)} m² → ${x.uh} apto${x.uh === 1 ? "" : "s"}${x.k1 > x.k0 ? " cada" : ""}`).join("\n");
   }
 
-  // Torre ilustrativa: lâmina colada no recuo de frente, larga como a planta permitida, dentro do envelope.
+  // Maior retângulo dentro de um anel, com os lados nas direções (t, n). Grade de células inteiras
+  // dentro do anel + maior retângulo do histograma; depois empurra cada lado até a borda.
+  function retanguloInscrito(anel, a, t) {
+    const nrm = [-t[1], t[0]];
+    const uv = anel.map(p => [(p[0] - a[0]) * t[0] + (p[1] - a[1]) * t[1], (p[0] - a[0]) * nrm[0] + (p[1] - a[1]) * nrm[1]]);
+    const us = uv.map(p => p[0]), vs = uv.map(p => p[1]);
+    const umin = Math.min(...us), vmin = Math.min(...vs), W = Math.max(...us) - umin, H = Math.max(...vs) - vmin;
+    const res = Math.max(0.2, Math.max(W, H) / 110);
+    const nc = Math.max(1, Math.ceil(W / res)), nl = Math.max(1, Math.ceil(H / res));
+    const n = uv.length, tol = 1e-6;
+    const dentro = (u, v) => {
+      let c = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [x1, y1] = uv[i], [x2, y2] = uv[j];
+        if ((y1 > v) !== (y2 > v) && u < (x2 - x1) * (v - y1) / (y2 - y1) + x1) c = !c;
+      }
+      return c;
+    };
+    const longe = (u, v, d) => {
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [x1, y1] = uv[j], [x2, y2] = uv[i], dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy;
+        const k = L2 > 0 ? Math.max(0, Math.min(1, ((u - x1) * dx + (v - y1) * dy) / L2)) : 0;
+        if (Math.hypot(u - x1 - k * dx, v - y1 - k * dy) < d) return false;
+      }
+      return true;
+    };
+    const alt = new Array(nc).fill(0);
+    let best = null;
+    for (let l = 0; l < nl; l++) {
+      const v = vmin + (l + 0.5) * res;
+      for (let c = 0; c < nc; c++) {
+        const u = umin + (c + 0.5) * res;
+        alt[c] = dentro(u, v) && longe(u, v, res * 0.7072) ? alt[c] + 1 : 0;
+      }
+      const pilha = [];
+      for (let c = 0; c <= nc; c++) {
+        const h = c < nc ? alt[c] : 0;
+        while (pilha.length && alt[pilha[pilha.length - 1]] >= h) {
+          const top = pilha.pop(), hh = alt[top]; if (!hh) continue;
+          const c0 = pilha.length ? pilha[pilha.length - 1] + 1 : 0, area = hh * (c - c0);
+          if (!best || area > best.area) best = { area, c0, c1: c, l0: l - hh + 1, l1: l + 1 };
+        }
+        pilha.push(c);
+      }
+    }
+    if (!best) return null;
+    let r = { u0: umin + best.c0 * res, u1: umin + best.c1 * res, v0: vmin + best.l0 * res, v1: vmin + best.l1 * res };
+    // empurra cada lado até a borda (passos de 2 cm, testando pontos a cada 10 cm do lado)
+    const ladoDentro = (q) => {
+      const pts = [];
+      const seg = (p0, p1) => { const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), m = Math.max(1, Math.ceil(L / 0.1)); for (let i = 0; i <= m; i++) pts.push([p0[0] + (p1[0] - p0[0]) * i / m, p0[1] + (p1[1] - p0[1]) * i / m]); };
+      seg([q.u0, q.v0], [q.u1, q.v0]); seg([q.u1, q.v0], [q.u1, q.v1]); seg([q.u1, q.v1], [q.u0, q.v1]); seg([q.u0, q.v1], [q.u0, q.v0]);
+      return pts.every(p => dentro(p[0], p[1]) || !longe(p[0], p[1], tol * 10));
+    };
+    for (const [k, sgn] of [["u0", -1], ["u1", 1], ["v0", -1], ["v1", 1]]) {
+      for (let i = 0; i < Math.ceil(res * 1.5 / 0.02); i++) {
+        const q = Object.assign({}, r); q[k] += sgn * 0.02;
+        if (!ladoDentro(q)) break;
+        r = q;
+      }
+    }
+    r.area = (r.u1 - r.u0) * (r.v1 - r.v0);
+    return r;
+  }
+
+  // Torre ilustrativa: lâmina retangular colada no recuo de frente, larga como a planta permitida,
+  // dentro do envelope. Em lote torto, procura o maior retângulo que cabe, alinhado a um dos lados.
   function torreIlustrativa(pts, tipos, and, P, op) {
     if (!P || P <= 0) return null;
     const tipoAnd = and.filter(a => a.k > 1 || !op.terreoSemApto);
@@ -645,14 +751,38 @@
     if (!menor.mp.length) return null;
     const ref = referencial(pts, tipos);
     const uv = []; menor.mp.forEach(poly => poly[0].forEach(p => uv.push(ref.paraUV(p))));
-    const umin = Math.min(...uv.map(p => p[0])), umax = Math.max(...uv.map(p => p[0]));
-    const vmin = Math.min(...uv.map(p => p[1])), vmax = Math.max(...uv.map(p => p[1]));
+    let umin = Math.min(...uv.map(p => p[0])), umax = Math.max(...uv.map(p => p[0]));
+    let vmin = Math.min(...uv.map(p => p[1])), vmax = Math.max(...uv.map(p => p[1]));
+    let base = ref;
+    // planta do envelope não é retângulo alinhado à frente: usa o maior retângulo que cabe
+    if ((umax - umin) * (vmax - vmin) > menor.area * 1.02) {
+      let anel = null, am = 0;
+      menor.mp.forEach(p => { const a = Math.abs(areaAssinada(p[0])); if (a > am) { am = a; anel = p[0].slice(0, -1); } });
+      const dirs = [ref.t];
+      pts.forEach((p, i) => {
+        const q = pts[(i + 1) % pts.length], L = comp(p, q); if (L < 4) return;
+        const t = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
+        if (!dirs.some(d => Math.abs(d[0] * t[1] - d[1] * t[0]) < 0.05)) dirs.push(t);
+      });
+      let melhor = null;
+      dirs.forEach((t, i) => {
+        const r = retanguloInscrito(anel, ref.a, t);
+        if (!r) return;
+        const nota = r.area * (i === 0 ? 1.1 : 1); // prefere alinhar à frente
+        if (!melhor || nota > melhor.nota) melhor = Object.assign(r, { nota, t });
+      });
+      if (melhor) {
+        const t = melhor.t, nrm = [-t[1], t[0]], a = ref.a;
+        base = { a, t, n: nrm, paraXY: (u, v) => [a[0] + t[0] * u + nrm[0] * v, a[1] + t[1] * u + nrm[1] * v] };
+        umin = melhor.u0; umax = melhor.u1; vmin = melhor.v0; vmax = melhor.v1;
+      }
+    }
     const w = umax - umin, d = vmax - vmin;
     let W = w, D = P / w;
     if (D < 12) { D = Math.min(d, 12); W = Math.min(w, P / D); }
     if (D > d) { D = d; W = Math.min(w, P / d); }
     const u0 = (umin + umax) / 2 - W / 2, v0 = vmin;
-    const ret = [[u0, v0], [u0 + W, v0], [u0 + W, v0 + D], [u0, v0 + D]].map(q => ref.paraXY(q[0], q[1]));
+    const ret = [[u0, v0], [u0 + W, v0], [u0 + W, v0 + D], [u0, v0 + D]].map(q => base.paraXY(q[0], q[1]));
     let mp;
     try { mp = PC.intersection([[...ret, ret[0]]], menor.mp); } catch (e) { mp = [[[...ret, ret[0]]]]; }
     if (!mp.length) return null;
@@ -676,7 +806,7 @@
   }
 
   const Motor = {
-    analisar, comparar, retangulo, chanfrar, normalizar, classificar, referencial,
+    analisar, comparar, retangulo, chanfrar, normalizar, classificar, tiposPorVizinhos, referencial,
     areaAssinada, areaMulti, recortar, distLado, faixaA, espacoI,
     TIPOS, NOME_TIPO, RUA, fmt, PADRAO_OP, PADRAO_PROG, PADRAO_ECON,
   };

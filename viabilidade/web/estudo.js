@@ -109,6 +109,7 @@
   function entrada(st, over) {
     const g = geometria(st);
     const op = Object.assign({}, st.opcoes, { caBas: st.caBas });
+    if (st.areaMatricula > 0) op.areaLegal = st.areaMatricula;
     if (op.tetoViracopos == null) delete op.tetoViracopos;
     if (op.alturaAlvo == null) delete op.alturaAlvo;
     return Object.assign({ pts: g.pts, tipos: g.tipos, zona: st.zona, regime: st.regime, cenario: st.cenario, opcoes: op, programa: st.programa, economia: st.economia }, over || {});
@@ -230,7 +231,7 @@
     $("#banner").hidden = S.cenario !== "plc98";
     const ch = [];
     if (S.zona) ch.push(`<span class="chip z">${esc(S.zona)}</span>`); else ch.push(`<span class="chip o">sem zona</span>`);
-    if (r && r.lote) ch.push(`<span class="chip num">${n0(r.lote.area)} m²</span><span class="chip num">frente ${n1(r.lote.testada)} m</span>`);
+    if (r && r.lote) ch.push(`<span class="chip num"${r.lote.areaDaMatricula ? ' title="área da matrícula"' : ""}>${n0(r.lote.areaLegal)} m²${r.lote.areaDaMatricula ? " (matr.)" : ""}</span><span class="chip num">frente ${n1(r.lote.testada)} m</span>`);
     if (r && r.lote && r.lote.esquina) ch.push(`<span class="chip">esquina</span>`);
     if (S.zona && (S.fonteZona === "nao" || S.fonteZona === "mapa")) ch.push(`<span class="chip o">zona a confirmar</span>`);
     else if (S.zona && S.fonteZona !== "exemplo") ch.push(`<span class="chip g">zona: ${esc(FONTE_ZONA[S.fonteZona])}</span>`);
@@ -323,8 +324,8 @@
       if (dif) {
         if (r && r.lote && S.areaMatricula) {
           const d = (r.lote.area - S.areaMatricula) / S.areaMatricula;
-          dif.innerHTML = Math.abs(d) > 0.02 ? `<span style="color:var(--accent-tx)">calculada ${n0(r.lote.area)} m² (${d > 0 ? "+" : ""}${pct(d)}): ajuste as medidas</span>` : `confere com a calculada (${n0(r.lote.area)} m²)`;
-        } else dif.textContent = "para conferir com a área calculada";
+          dif.innerHTML = Math.abs(d) > 0.02 ? `<span style="color:var(--accent-tx)">desenho com ${n0(r.lote.area)} m² (${d > 0 ? "+" : ""}${pct(d)}). CA e densidade usam a matrícula; recuos e vagas, o desenho</span>` : `confere com o desenho (${n0(r.lote.area)} m²)`;
+        } else dif.textContent = "se informar, CA, densidade e permeabilidade usam esta área";
       }
       const lk = $("#linkOnline");
       if (lk) {
@@ -334,7 +335,7 @@
       if (!r || !r.lote) return S.forma === "mapa" && !S.mapa ? "" : "";
       const L = r.lote;
       const out = [];
-      out.push(`<h4>Lote calculado</h4><div class="kv"><div><div class="l">Área</div><div class="v">${n0(L.area)} m²</div></div><div><div class="l">Testada</div><div class="v">${n1(L.testada)} m</div></div><div><div class="l">Lados</div><div class="v">${L.lados.length}</div></div></div>`);
+      out.push(`<h4>Lote calculado</h4><div class="kv"><div><div class="l">Área${L.areaDaMatricula ? " (matrícula)" : ""}</div><div class="v">${n0(L.areaLegal)} m²</div></div><div><div class="l">Testada</div><div class="v">${n1(L.testada)} m</div></div><div><div class="l">Lados</div><div class="v">${L.lados.length}</div></div></div>`);
       if (L.chanfros) out.push(`<p class="note">Canto chanfrado de 3,50 m na esquina já descontado da área (Código de Obras, art. 52).</p>`);
       if (L.area > 5000 && !S.opcoes.gleba) out.push(`<p class="note">Lote com mais de 5.000 m²: se ainda não foi parcelado, marque "É gleba".</p>`);
       const avisos = (r.verificacoes || []).filter(v => v.status === "ajustar");
@@ -532,7 +533,7 @@
         <tr><td>Corretagem e impostos<span class="src">${pct(valor("economia.corretagem") + valor("economia.impostos"))} do VGV</span></td><td class="r">${brlC(D.deducoes)}</td></tr>
         <tr class="tot"><td>Lucro${D.semTerreno ? " antes do terreno" : ""}</td><td class="r">${brlC(D.lucro)}</td></tr></tbody></table></div>`);
       o.push(`<h4>Outorga onerosa</h4>${O.isento ? `<p class="note">${esc(R.regimes[S.regime].nome)}: isento de outorga.</p>` : `<div class="tbox"><table class="t"><tbody>
-        <tr><td>Área acima do CA básico ${n2(O.caBas)}<span class="src">computável ${n0(r.areas.compUsado)} m² − ${n2(O.caBas)} × ${n0(r.lote.area)} m²</span></td><td class="r">${n0(O.excessoM2)} m²</td></tr>
+        <tr><td>Área acima do CA básico ${n2(O.caBas)}<span class="src">computável ${n0(r.areas.compUsado)} m² − ${n2(O.caBas)} × ${n0(r.lote.areaLegal)} m²</span></td><td class="r">${n0(O.excessoM2)} m²</td></tr>
         <tr${S.cenario === "vigente" ? ' class="sel"' : ""}><td>Lei vigente<span class="src">× Vmt R$ ${n0(O.vmt)} × Fp ${n2(O.fp)} × ${pct(O.escalonamento, 0)} (escalonamento)</span></td><td class="r">${brlC(O.vigente)}</td></tr>
         <tr${S.cenario === "plc98" ? ' class="sel"' : ""}><td>PLC 98/2026<span class="src">× Vmt × (FpAPG ${n2(O.fpAPG)} + FpZ ${n2(O.fpZ)}), sobre o que passa do CA 1</span></td><td class="r">${brlC(O.plc98)}</td></tr>
       </tbody></table></div>
@@ -639,7 +640,9 @@
     pts.forEach((p, i) => {
       const q = pts[(i + 1) % pts.length], L0 = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (/^(frente|rua_)/.test(tipos[i])) L.polyline([latlng(p), latlng(q)], { color: tipos[i] === "frente" ? "#1C48A4" : "#EB6D4E", weight: 4, interactive: false }).addTo(gLote);
-      if (L0 >= 4 && tipos[i] !== "chanfro") {
+      const ehRua = (t) => /^(frente|rua_)/.test(t), n = pts.length;
+      const pedacoCurva = L0 < 8 && ehRua(tipos[i]) && ehRua(tipos[(i - 1 + n) % n]) && ehRua(tipos[(i + 1) % n]);
+      if (L0 >= 4 && tipos[i] !== "chanfro" && !pedacoCurva) {
         const m = latlng([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
         L.tooltip({ permanent: true, direction: "center", className: "vtag", interactive: false, opacity: 1 }).setLatLng(m).setContent(`${tipos[i] === "frente" ? "frente " : ""}${n1(L0)} m`).addTo(gLote);
       }
@@ -864,41 +867,13 @@
     await Promise.all([0, 1, 2, 3].map(async () => { while (k < n) { const i = k++; res[i] = await sonda(i); } }));
     return { ll, pts, res };
   }
-  function tiposPelasSondas(pts, res) {
-    const n = pts.length;
-    const comp = (i) => { const a = pts[i], b = pts[(i + 1) % n]; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
-    const dir = (i) => { const a = pts[i], b = pts[(i + 1) % n], L0 = comp(i) || 1; return [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0]; };
-    const rua = (i) => res[(i + n) % n] === "rua";
-    const ruas = pts.map((_, i) => i).filter(rua);
-    if (!ruas.length) return null;
-    // lado curto entre dois lados de rua = canto chanfrado que já vem no desenho
-    const ch = new Set(ruas.filter(i => comp(i) < 6 && rua(i - 1) && rua(i + 1)));
-    // Frente: lado de rua que tem divisa do lado oposto (o fundo); entre esses, o mais curto
-    // com 5 m ou mais (a testada costuma ser o lado curto). O usuário confere na aba Lote.
-    const dot = (i, j) => { const a = dir(i), b = dir(j); return a[0] * b[0] + a[1] * b[1]; };
-    let cand = ruas.filter(i => !ch.has(i));
-    if (!cand.length) cand = ruas;
-    const comFundo = cand.filter(i => pts.some((_, j) => !rua(j) && dot(i, j) < -0.5));
-    if (comFundo.length) cand = comFundo;
-    const largos = cand.filter(i => comp(i) >= 5);
-    if (largos.length) cand = largos;
-    const f = cand.reduce((a, i) => comp(i) < comp(a) ? i : a);
-    const d0 = dir(f);
-    return pts.map((_, i) => {
-      if (i === f) return "frente";
-      if (ch.has(i)) return "chanfro";
-      const d = dir(i), c = d[0] * d0[0] + d[1] * d0[1];
-      if (rua(i)) return c < -0.5 ? "rua_fundo" : "rua_lateral";
-      return c < -0.5 ? "divisa_fundo" : "divisa_lateral";
-    });
-  }
   async function usarLotePMC(botao) {
     const u = PMC.ultimo; if (!u || !u.anel) return;
     if (botao) { botao.disabled = true; botao.textContent = "Lendo os lados…"; }
     let ll = limparAnel(u.anel);
     if (ll.length < 3) { aviso("O desenho deste lote veio incompleto."); return; }
     const s = await sondarLados(ll, u.cod);
-    let tipos = tiposPelasSondas(s.pts, s.res);
+    let tipos = M.tiposPorVizinhos(s.pts, s.res);
     const achouRua = !!tipos;
     ll = s.ll;
     if (tipos) { const f = tipos.indexOf("frente"); ll = ll.slice(f).concat(ll.slice(0, f)); tipos = tipos.slice(f).concat(tipos.slice(0, f)); }
@@ -1007,7 +982,7 @@
   function salvarNaLista() {
     const l = lista().filter(x => x && x.id !== S.id);
     const ok = r && !r.erro && r.permitido;
-    l.unshift({ id: S.id, nome: S.nome, salvo: Date.now(), estado: JSON.parse(JSON.stringify(S)), resumo: { zona: S.zona, area: r && r.lote ? r.lote.area : null, uh: ok ? r.uh : null, manda: ok ? r.manda : null, regime: S.regime, cenario: S.cenario, vgv: ok ? r.dinheiro.vgv : null, terrenoMaxUH: ok ? r.dinheiro.terrenoMaxUH : null } });
+    l.unshift({ id: S.id, nome: S.nome, salvo: Date.now(), estado: JSON.parse(JSON.stringify(S)), resumo: { zona: S.zona, area: r && r.lote ? r.lote.areaLegal : null, uh: ok ? r.uh : null, manda: ok ? r.manda : null, regime: S.regime, cenario: S.cenario, vgv: ok ? r.dinheiro.vgv : null, terrenoMaxUH: ok ? r.dinheiro.terrenoMaxUH : null } });
     if (ls.set(CHAVE_LISTA, l)) aviso("Estudo salvo neste navegador."); else aviso("Não consegui salvar (armazenamento do navegador bloqueado ou cheio). Use Exportar.");
   }
   function abrirEstudo(estado) { S = sanear(estado); UI.tab = S.zona ? "resumo" : "lote"; enquadrou = false; fecharPainel(); pintarAbaInteira(); calcular(); }
@@ -1067,7 +1042,7 @@
     const lin = (a, b) => `<tr><td>${a}</td><td class="r">${b}</td></tr>`;
     const tb = (rows) => `<table class="t">${rows.join("")}</table>`;
     let h = `<div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--brand);padding:6px 0 8px"><b style="font-size:16px;color:var(--brand)">AGEO</b><span style="font-size:15px;font-weight:600">${esc(S.nome)}</span><span style="margin-left:auto;color:var(--mut)">${new Date().toLocaleDateString("pt-BR")}</span></div>`;
-    h += `<div class="pg"><h2>Terreno</h2>${tb([lin("Zona", `${esc(S.zona)} (${esc(FONTE_ZONA[S.fonteZona])})`), lin("Área", n0(r.lote.area) + " m²"), lin("Testada", n1(r.lote.testada) + " m"), lin("Esquina", r.lote.esquina ? "sim" : "não"), lin("Regime / lei", `${esc(R.regimes[S.regime].nome)} · ${S.cenario === "plc98" ? "PLC 98/2026 (cenário)" : "lei vigente"}`)])}</div>`;
+    h += `<div class="pg"><h2>Terreno</h2>${tb([lin("Zona", `${esc(S.zona)} (${esc(FONTE_ZONA[S.fonteZona])})`), lin("Área", n0(r.lote.areaLegal) + " m²" + (r.lote.areaDaMatricula ? ` (matrícula; desenho ${n0(r.lote.area)} m²)` : "")), lin("Testada", n1(r.lote.testada) + " m"), lin("Esquina", r.lote.esquina ? "sim" : "não"), lin("Regime / lei", `${esc(R.regimes[S.regime].nome)} · ${S.cenario === "plc98" ? "PLC 98/2026 (cenário)" : "lei vigente"}`)])}</div>`;
     if (!ok) { h += `<div class="pg"><h2>Resultado</h2><p>Prédio não permitido: ${esc(r.motivo)}</p></div>`; }
     else {
       h += `<div class="pg"><h2>Resultado: ${n0(r.uh)} apartamentos, limitado por ${esc(MANDA[r.manda])}</h2>${tb(r.limites.map(l => lin(`${esc(l.nome)}<div style="font-family:var(--mono);font-size:10px;white-space:pre-wrap;color:var(--mut)">${esc(l.conta)}</div><div class="src">${esc(fonteTx(l.fonte))}</div>`, isFinite(l.uh) ? n0(l.uh) : "livre")))}</div>`;

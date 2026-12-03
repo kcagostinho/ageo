@@ -26,8 +26,9 @@ Como usar:
 1. Precisa do Python 3 (python.org; na instalação marque "Add python.exe to PATH") e de internet do Brasil.
 2. Dê dois cliques em `abrir_terrenos.bat`, ou rode `python servidor_local.py`. O navegador abre sozinho. Deixe a janela preta aberta enquanto usa.
 3. No mapa aparece **Lotes clicáveis**, e a camada Lotes da Prefeitura fica ligada. Toque num lote: aparecem a zona, o código e o CA básico. Depois toque em **Usar este lote**.
-4. O app copia o desenho e descobre quais lados dão para a rua. Para isso, pergunta à Prefeitura se existe lote 4 m para fora de cada lado: sem lote é rua, com outro lote é divisa. A frente escolhida é o lado de rua que tem divisa do lado oposto; entre esses, o mais curto. **Confira na aba Lote**, porque praça e área verde também aparecem como rua.
+4. O app copia o desenho e descobre quais lados dão para a rua. A curva de esquina que vem no cadastro conta como rua (tem recuo) e não ganha outro chanfro. Para isso, pergunta à Prefeitura se existe lote 4 m para fora de cada lado: sem lote é rua, com outro lote é divisa. A frente escolhida é o lado de rua que tem divisa do lado oposto; entre esses, o mais curto. **Confira na aba Lote**, porque praça e área verde também aparecem como rua.
 5. Na busca, um código cartográfico de 12 dígitos leva direto ao lote.
+6. Informe a **área da matrícula** na aba Lote. O desenho do cadastro costuma sair alguns metros quadrados diferente. CA, densidade, permeabilidade e outorga passam a usar a matrícula; recuos e vagas continuam pelo desenho.
 
 Para só testar a conexão, sem abrir o navegador:
 
@@ -81,6 +82,6 @@ node --test viabilidade/testes/motor.test.js
 
 - A zona só vem da Prefeitura com o servidor local. Zonas com nome fora da base do app (APA detalhada, PIDS) precisam ser escolhidas à mão.
 - As consultas de lote foram testadas contra uma imitação do servidor da Prefeitura. Falta a primeira rodada contra o servidor real.
-- A torre é ilustrativa: uma lâmina colada no recuo de frente.
+- A torre é ilustrativa: uma lâmina retangular colada no recuo de frente. Em lote torto, é o maior retângulo que cabe no envelope, alinhado a um dos lados. O número de apartamentos pela planta usa a área do envelope inteiro, não só a do retângulo.
 - As vagas são uma conta de bolso (27 m² por vaga, com a rampa descontada).
 - As leituras da lei em dúvida aparecem como lacunas e usam a leitura conservadora até alguém confirmar.

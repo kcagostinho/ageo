@@ -186,3 +186,60 @@ test("Espaço I: com torre colada nos 3 m laterais, quarto e sala nas laterais s
   assert.ok(lat.length === 2);
   lat.forEach(f => assert.equal(f.ateAndar, 8));
 });
+
+// ---- Lote do cadastro (lotes clicáveis): lados pela vizinhança, curva de esquina, área da matrícula
+// Lote em V entre duas ruas com a esquina em curva, reconstruído de um caso real (frente de 12,1 m).
+const LOTE_V = [[22.01, 5.88], [29.07, 15.71], [10.45, 28.65], [0, 15.64], [6.3, 2.49], [9.97, 0.14], [14.33, 0], [18.48, 2.08]];
+const FORA_V = ["rua", "lote", "lote", "rua", "rua", "rua", "rua", "rua"];
+
+test("Vizinhança: lote em V, a curva da esquina é rua lateral e a frente é o lado curto", () => {
+  const t = M.tiposPorVizinhos(LOTE_V, FORA_V);
+  assert.deepEqual(t, ["frente", "divisa_lateral", "divisa_fundo", "rua_lateral", "rua_lateral", "rua_lateral", "rua_lateral", "rua_lateral"]);
+});
+
+test("Vizinhança: meio de quadra, esquina, três ruas e rua nos fundos", () => {
+  const ret = [[0, 0], [15, 0], [15, 40], [0, 40]];
+  assert.deepEqual(M.tiposPorVizinhos(ret, ["rua", "lote", "lote", "lote"]), ["frente", "divisa_lateral", "divisa_fundo", "divisa_lateral"]);
+  // esquina: frente é o lado curto que tem divisa oposta
+  assert.deepEqual(M.tiposPorVizinhos(ret, ["rua", "lote", "lote", "rua"]), ["frente", "divisa_lateral", "divisa_fundo", "rua_lateral"]);
+  // ruas na frente e nos fundos, separadas por divisas
+  assert.deepEqual(M.tiposPorVizinhos(ret, ["rua", "lote", "rua", "lote"]), ["frente", "divisa_lateral", "rua_fundo", "divisa_lateral"]);
+  // três ruas e uma divisa: a frente é a rua oposta à divisa; as outras duas são laterais
+  assert.deepEqual(M.tiposPorVizinhos(ret, ["rua", "rua", "rua", "lote"]), ["rua_lateral", "frente", "rua_lateral", "divisa_fundo"]);
+  // quadra inteira: a rua de trás vem depois de uma lateral, então é rua de fundo
+  assert.deepEqual(M.tiposPorVizinhos(ret, ["rua", "rua", "rua", "rua"]), ["frente", "rua_lateral", "rua_fundo", "rua_lateral"]);
+  assert.equal(M.tiposPorVizinhos(ret, ["lote", "lote", "lote", "lote"]), null);
+});
+
+test("Curva do cadastro: sem chanfro a mais, recuo de rua na curva e torre retangular", () => {
+  const tipos = M.tiposPorVizinhos(LOTE_V, FORA_V);
+  const r = M.analisar({ pts: LOTE_V, tipos, zona: "ZM2", programa: { subsolos: 2 } });
+  assert.equal(r.lote.chanfros, 0);
+  perto(r.lote.area, 488, 3, "área do desenho");
+  assert.equal(lim(r, "ca"), 20);
+  const t = r.predio.torre;
+  assert.equal(t.anel.length, 4, "torre com 4 cantos");
+  t.anel.forEach((p, i) => {
+    const a = t.anel[(i + 3) % 4], b = t.anel[(i + 1) % 4], u = [a[0] - p[0], a[1] - p[1]], v = [b[0] - p[0], b[1] - p[1]];
+    perto(u[0] * v[0] + u[1] * v[1], 0, 1e-6, "canto reto");
+  });
+  // a torre respeita o recuo de rua lateral (2 m) também na curva
+  const dCurva = Math.min(...t.anel.map(p => Math.min(...[4, 5, 6].map(i => {
+    const a = r.lote.pts[i], b = r.lote.pts[(i + 1) % r.lote.pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return ((p[0] - a[0]) * -(b[1] - a[1]) + (p[1] - a[1]) * (b[0] - a[0])) / L;
+  }))));
+  assert.ok(dCurva >= 2 - 1e-6, `torre a ${dCurva} m da curva`);
+  // canto de 90° continua com chanfro
+  const q = M.analisar(Object.assign({}, M.retangulo(30, 40, { esquina: "direita" }), { zona: "ZM2" }));
+  assert.equal(q.lote.chanfros, 1);
+});
+
+test("Área da matrícula: CA e densidade com a matrícula, vagas com o desenho", () => {
+  const tipos = M.tiposPorVizinhos(LOTE_V, FORA_V);
+  const base = { pts: LOTE_V, tipos, zona: "ZM2", programa: { subsolos: 2 } };
+  const a = M.analisar(base), b = M.analisar(Object.assign({}, base, { opcoes: { areaLegal: 511 } }));
+  assert.equal(b.lote.areaLegal, 511);
+  perto(b.lote.area, a.lote.area, 1e-9, "área do desenho não muda");
+  assert.equal(lim(b, "ca"), Math.floor(2 * 511 / (45 * 1.08)));
+  assert.equal(b.vagas.porNivel, a.vagas.porNivel);
+});
