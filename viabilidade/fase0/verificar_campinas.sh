@@ -51,6 +51,12 @@ baixa() {
   [ -f "$OUT/$arq" ] && bytes=$(wc -c < "$OUT/$arq" | tr -d ' ')
   cors=$(grep -i '^access-control-allow-origin:' "$OUT/$arq.cabecalho" 2>/dev/null | tail -1 | tr -d '\r' | cut -d' ' -f2-)
   printf '%-44s %8s bytes   HTTP %-4s CORS: %s\n' "$arq" "$bytes" "$code" "${cors:-não}" | tee -a "$OUT/resumo.txt"
+  # respostas curtas de texto vão inteiras para o resumo (é onde aparecem "nenhum resultado" e mensagens de erro)
+  case "$arq" in *.png|*.js) ;; *)
+    if [ "$bytes" -gt 0 ] && [ "$bytes" -le 2000 ]; then
+      printf '      ↳ %s\n' "$(head -c 1500 "$OUT/$arq" | tr '\r\n\t' '   ' | tr -s ' ')" >> "$OUT/resumo.txt"
+    fi ;;
+  esac
   sleep 1   # educação com o servidor público
 }
 
@@ -100,11 +106,20 @@ info lpous2018_zoneamento_pids_lc_550 gml application/vnd.ogc.gml
 info propriedades gml application/vnd.ogc.gml
 info propriedades json application/json
 info propriedades geojson application/geo+json
+# o mesmo clique em WMS 1.1.1 (ordem lon,lat), para descartar confusão de eixos
+baixa info_propriedades_111.txt "$W&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=propriedades&QUERY_LAYERS=propriedades&STYLES=&SRS=EPSG:4326&BBOX=$BBOX_LONLAT&WIDTH=101&HEIGHT=101&X=50&Y=50&INFO_FORMAT=text/plain&FEATURE_COUNT=5"
+baixa info_zoneamento_111.txt "$W&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=lpous2018_zoneamento_pids_lc_550&QUERY_LAYERS=lpous2018_zoneamento_pids_lc_550&STYLES=&SRS=EPSG:4326&BBOX=$BBOX_LONLAT&WIDTH=101&HEIGHT=101&X=50&Y=50&INFO_FORMAT=text/plain&FEATURE_COUNT=5"
 
 echo "== 3. Desenho do lote (WFS), se o servidor oferecer" | tee -a "$OUT/resumo.txt"
 baixa wfs_zoneamento.gml "$W&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=lpous2018_zoneamento_pids_lc_550&BBOX=$BBOX_LONLAT&MAXFEATURES=5"
 baixa wfs_propriedades.gml "$W&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=propriedades&BBOX=$BBOX_LONLAT&MAXFEATURES=20"
 baixa wfs_propriedades.json "$W&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=propriedades&BBOX=$BBOX_LONLAT&MAXFEATURES=20&OUTPUTFORMAT=geojson"
+baixa wfs_propriedades_campos.xml "$W&SERVICE=WFS&VERSION=1.0.0&REQUEST=DescribeFeatureType&TYPENAME=propriedades"
+# WFS 1.1.0 com a caixa em EPSG:4326 declarada (no 1.0.0 a caixa vale no sistema do próprio servidor, em geral UTM)
+baixa wfs_propriedades_11.gml "$W&SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=propriedades&BBOX=$BBOX_LATLON,EPSG:4326&SRSNAME=EPSG:4326&MAXFEATURES=20"
+baixa wfs_zoneamento_11.gml "$W&SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=lpous2018_zoneamento_pids_lc_550&BBOX=$BBOX_LATLON,EPSG:4326&SRSNAME=EPSG:4326&MAXFEATURES=5"
+grep -o '<SRS>[^<]*</SRS>' "$OUT/wfs_capabilities.xml" 2>/dev/null | sort | uniq -c > "$OUT/wfs_sistemas.txt"
+echo "sistemas de coordenadas do WFS: $(tr -s ' ' < "$OUT/wfs_sistemas.txt" | tr '\n' ' ')" | tee -a "$OUT/resumo.txt"
 baixa wfs_propriedades_2.json "$W&SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=propriedades&BBOX=$BBOX_LATLON,EPSG:4326&SRSNAME=EPSG:4326&MAXFEATURES=20&OUTPUTFORMAT=application/json"
 
 echo "== 4. Imagem do mapa no ponto" | tee -a "$OUT/resumo.txt"
@@ -123,5 +138,4 @@ baixa bibjuri.html "https://bibjuri.campinas.sp.gov.br/"
 
 echo
 echo "Pronto. Arquivos em: $OUT"
-echo "Anexe no chat o resumo.txt, os *_consultas.txt e os arquivos que vieram com mais de 0 bytes."
-echo "(Os .cabecalho guardam os cabeçalhos de cada resposta; podem ir junto.)"
+echo "Compacte essa pasta (botão direito > Enviar para > Pasta compactada) e anexe o .zip no chat."
