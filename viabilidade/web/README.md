@@ -9,7 +9,7 @@ Responde: **"achei o terreno; o que consigo construir nele?"** para prédio (HMV
 - **No computador:** abra `viabilidade/web/estudo.html` no navegador (duplo clique serve).
 - **Pelo GitHub Pages:** depois de juntar este ramo ao `main`, o endereço fica `…/viabilidade/web/estudo.html`.
 
-O mapa de ruas (CARTO, com dados do OpenStreetMap; se não responder, troca sozinho para o da Esri) e a foto aérea (Esri) precisam de internet. O servidor do próprio OpenStreetMap não foi usado porque recusa páginas abertas direto do computador. As camadas da Prefeitura (zoneamento e lotes) só abrem de internet no Brasil. Sem mapa, o estudo funciona igual pelo retângulo, pela planta e pelo 3D.
+O mapa de ruas e a foto aérea vêm da Esri e precisam de internet. O OpenStreetMap e o CARTO recusam páginas abertas direto do computador (respondem "Access blocked" e "API key required"); o OpenStreetMap aparece como opção só quando a página é aberta por um site, como o GitHub Pages. As camadas da Prefeitura (zoneamento e lotes) só abrem de internet no Brasil. Sem mapa, o estudo funciona igual pelo retângulo, pela planta e pelo 3D.
 
 ## Como usar
 

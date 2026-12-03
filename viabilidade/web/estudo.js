@@ -581,25 +581,30 @@
     map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: false, maxZoom: 21 }).setView(S.forma === "mapa" && S.mapa ? S.mapa.ll[0] : S.ret.centro, 18);
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomright", imperial: false }).addTo(map);
-    // Ruas: CARTO (dados do OpenStreetMap). O servidor do próprio OpenStreetMap recusa páginas abertas do computador (file://),
-    // que não mandam o endereço de origem. Se o CARTO não responder, troca sozinho para o mapa de ruas da Esri.
-    BASES.ruas = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 21, maxNativeZoom: 19, attribution: "© OpenStreetMap © CARTO" });
-    BASES.ruasEsri = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 21, maxNativeZoom: 19, attribution: "Esri World Street Map" });
+    // Fundos de mapa. Página aberta do computador (file://) não manda o endereço de origem: o OpenStreetMap
+    // responde "Access blocked" e o CARTO, "API key required". A Esri atende assim, então ela é o padrão;
+    // o OpenStreetMap só entra quando a página vem de um site (http/https).
+    const deSite = /^https?:$/.test(location.protocol);
+    BASES.ruas = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 21, maxNativeZoom: 19, attribution: "Esri World Street Map" });
+    BASES.osm = deSite ? L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 21, maxNativeZoom: 19, attribution: "© OpenStreetMap" }) : null;
+    BASES.foto = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 21, maxNativeZoom: 19, attribution: "Esri World Imagery" });
+    // se o mapa de ruas não carregar nenhum pedaço, passa para a foto aérea
     let okRuas = 0, erroRuas = 0, trocou = false;
     BASES.ruas.on("tileload", () => { okRuas++; });
     BASES.ruas.on("tileerror", () => {
       erroRuas++;
       if (!trocou && okRuas === 0 && erroRuas >= 6 && map.hasLayer(BASES.ruas)) {
-        trocou = true; map.removeLayer(BASES.ruas); BASES.ruasEsri.addTo(map); BASES.ruasEsri.bringToBack();
-        aviso("O mapa de ruas não respondeu; troquei pelo da Esri.");
+        trocou = true; map.removeLayer(BASES.ruas); BASES.foto.addTo(map); BASES.foto.bringToBack();
+        aviso("O mapa de ruas não respondeu; mostrei a foto aérea.");
       }
     });
-    BASES.foto = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 21, maxNativeZoom: 19, attribution: "Esri World Imagery" });
     const WMS = "https://cache-wms2.campinas.sp.gov.br/cgi-bin/mapserv/?map=/srv/www/sistemas-seplan/wms2.campinas.sp.gov.br/html/map_files/wms_zoneamento.map";
     const zon = L.tileLayer.wms(WMS, { layers: "lpous2018_zoneamento_pids_lc_550", format: "image/png", transparent: true, opacity: 0.45, attribution: "Prefeitura de Campinas" });
     const lotes = L.tileLayer.wms(WMS, { layers: "propriedades", format: "image/png", transparent: true, opacity: 0.8, minZoom: 16 });
     BASES.ruas.addTo(map);
-    L.control.layers({ "Ruas": BASES.ruas, "Ruas (Esri)": BASES.ruasEsri, "Foto aérea": BASES.foto }, { "Zoneamento (Prefeitura)": zon, "Lotes (Prefeitura)": lotes }, { position: "bottomright", collapsed: true }).addTo(map);
+    const bases = { "Ruas (Esri)": BASES.ruas, "Foto aérea (Esri)": BASES.foto };
+    if (BASES.osm) bases["Ruas (OpenStreetMap)"] = BASES.osm;
+    L.control.layers(bases, { "Zoneamento (Prefeitura)": zon, "Lotes (Prefeitura)": lotes }, { position: "bottomright", collapsed: true }).addTo(map);
     gLote = L.layerGroup().addTo(map);
     gDesenho = L.layerGroup().addTo(map);
     map.on("click", cliqueMapa);
