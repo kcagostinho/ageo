@@ -9,7 +9,7 @@ Responde: **"achei o terreno; o que consigo construir nele?"** para prédio (HMV
 - **No computador:** abra `viabilidade/web/estudo.html` no navegador (duplo clique serve).
 - **Pelo GitHub Pages:** depois de juntar este ramo ao `main`, o endereço fica `…/viabilidade/web/estudo.html`.
 
-O mapa de ruas e a foto aérea precisam de internet. As camadas da Prefeitura (zoneamento e lotes) só abrem de internet no Brasil. Sem mapa, o estudo funciona igual pelo retângulo, pela planta e pelo 3D.
+O mapa de ruas (CARTO, com dados do OpenStreetMap; se não responder, troca sozinho para o da Esri) e a foto aérea (Esri) precisam de internet. O servidor do próprio OpenStreetMap não foi usado porque recusa páginas abertas direto do computador. As camadas da Prefeitura (zoneamento e lotes) só abrem de internet no Brasil. Sem mapa, o estudo funciona igual pelo retângulo, pela planta e pelo 3D.
 
 ## Como usar
 
@@ -32,7 +32,7 @@ O mapa de ruas e a foto aérea precisam de internet. As camadas da Prefeitura (z
 
 Os dados do lote ficam **só no navegador** (localStorage) ou no JSON que você exportar. Não suba esses JSON para o repositório: ele é público. A pasta `viabilidade/estudos/` já está no `.gitignore` para isso.
 
-A busca de endereço consulta o OpenStreetMap (Nominatim) com o texto digitado.
+A busca de endereço manda o texto digitado para o Nominatim e, se ele não responder, para o Photon (os dois usam dados do OpenStreetMap).
 
 ## Arquivos
 

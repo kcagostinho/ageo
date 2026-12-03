@@ -581,13 +581,25 @@
     map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: false, maxZoom: 21 }).setView(S.forma === "mapa" && S.mapa ? S.mapa.ll[0] : S.ret.centro, 18);
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomright", imperial: false }).addTo(map);
-    BASES.ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 21, maxNativeZoom: 19, attribution: "© OpenStreetMap" });
+    // Ruas: CARTO (dados do OpenStreetMap). O servidor do próprio OpenStreetMap recusa páginas abertas do computador (file://),
+    // que não mandam o endereço de origem. Se o CARTO não responder, troca sozinho para o mapa de ruas da Esri.
+    BASES.ruas = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 21, maxNativeZoom: 19, attribution: "© OpenStreetMap © CARTO" });
+    BASES.ruasEsri = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 21, maxNativeZoom: 19, attribution: "Esri World Street Map" });
+    let okRuas = 0, erroRuas = 0, trocou = false;
+    BASES.ruas.on("tileload", () => { okRuas++; });
+    BASES.ruas.on("tileerror", () => {
+      erroRuas++;
+      if (!trocou && okRuas === 0 && erroRuas >= 6 && map.hasLayer(BASES.ruas)) {
+        trocou = true; map.removeLayer(BASES.ruas); BASES.ruasEsri.addTo(map); BASES.ruasEsri.bringToBack();
+        aviso("O mapa de ruas não respondeu; troquei pelo da Esri.");
+      }
+    });
     BASES.foto = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 21, maxNativeZoom: 19, attribution: "Esri World Imagery" });
     const WMS = "https://cache-wms2.campinas.sp.gov.br/cgi-bin/mapserv/?map=/srv/www/sistemas-seplan/wms2.campinas.sp.gov.br/html/map_files/wms_zoneamento.map";
     const zon = L.tileLayer.wms(WMS, { layers: "lpous2018_zoneamento_pids_lc_550", format: "image/png", transparent: true, opacity: 0.45, attribution: "Prefeitura de Campinas" });
     const lotes = L.tileLayer.wms(WMS, { layers: "propriedades", format: "image/png", transparent: true, opacity: 0.8, minZoom: 16 });
     BASES.ruas.addTo(map);
-    L.control.layers({ "Ruas": BASES.ruas, "Foto aérea": BASES.foto }, { "Zoneamento (Prefeitura)": zon, "Lotes (Prefeitura)": lotes }, { position: "bottomright", collapsed: true }).addTo(map);
+    L.control.layers({ "Ruas": BASES.ruas, "Ruas (Esri)": BASES.ruasEsri, "Foto aérea": BASES.foto }, { "Zoneamento (Prefeitura)": zon, "Lotes (Prefeitura)": lotes }, { position: "bottomright", collapsed: true }).addTo(map);
     gLote = L.layerGroup().addTo(map);
     gDesenho = L.layerGroup().addTo(map);
     map.on("click", cliqueMapa);
@@ -951,22 +963,34 @@
       case "premissasPadrao": S.programa = {}; S.economia = {}; delete S.opcoes.pePiso; pintarAbaInteira(); pintarAbas(); calcular(); break;
     }
   });
-  // busca de endereço (OpenStreetMap Nominatim) ou coordenada
+  // busca de endereço ou coordenada
   $("#fBusca").addEventListener("submit", async e => {
     e.preventDefault();
     const q = $("#busca").value.trim(); if (!q || !map) return;
     const m = q.match(/^\s*(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)\s*$/);
     if (m) { map.setView([+m[1].replace(",", "."), +m[2].replace(",", ".")], 19); return; }
     if (/^\d{12}$/.test(q.replace(/\D/g, "")) && q.replace(/[\d.\-\s]/g, "") === "") { S.codigo = q.replace(/\D/g, ""); UI.tab = "lote"; pintarAbaInteira(); pintarTopo(); salvarAtual(); aviso("Código cartográfico guardado na aba Lote."); return; }
-    try {
+    // Nominatim primeiro; se falhar (ele pode recusar páginas abertas do computador), Photon. Os dois usam dados do OpenStreetMap.
+    const nominatim = async () => {
       const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&viewbox=-47.30,-22.65,-46.80,-23.10&bounded=1&q=" + encodeURIComponent(q + ", Campinas, SP");
-      const res = await fetch(u, { headers: { "Accept-Language": "pt-BR" } });
-      const j = await res.json();
-      if (!j.length) { aviso("Endereço não encontrado em Campinas."); return; }
-      map.setView([+j[0].lat, +j[0].lon], 19);
-      if (!S.endereco) { S.endereco = q; salvarAtual(); }
-      if (S.forma === "ret") aviso("Achei. Para mover o lote para cá, use \"Trazer para o centro do mapa\" na aba Lote.");
-    } catch (err) { aviso("A busca de endereço não respondeu."); }
+      const res = await fetch(u, { headers: { "Accept-Language": "pt-BR" } }); if (!res.ok) throw new Error(res.status);
+      const j = await res.json(); return j.length ? [+j[0].lat, +j[0].lon] : null;
+    };
+    const photon = async () => {
+      const u = "https://photon.komoot.io/api/?limit=1&bbox=-47.30,-23.10,-46.80,-22.65&q=" + encodeURIComponent(q + ", Campinas");
+      const res = await fetch(u); if (!res.ok) throw new Error(res.status);
+      const j = await res.json(); const f = j.features && j.features[0];
+      return f ? [+f.geometry.coordinates[1], +f.geometry.coordinates[0]] : null;
+    };
+    let pos = null, respondeu = false;
+    for (const busca of [nominatim, photon]) {
+      try { pos = await busca(); respondeu = true; if (pos) break; } catch (err) { /* tenta o próximo */ }
+    }
+    if (!respondeu) { aviso("A busca de endereço não respondeu. Navegue no mapa ou digite a coordenada (ex.: -22.90, -47.06)."); return; }
+    if (!pos || !isFinite(pos[0]) || !isFinite(pos[1])) { aviso("Endereço não encontrado em Campinas."); return; }
+    map.setView(pos, 19);
+    if (!S.endereco) { S.endereco = q; salvarAtual(); }
+    if (S.forma === "ret") aviso("Achei. Para mover o lote para cá, use \"Trazer para o centro do mapa\" na aba Lote.");
   });
 
   // ------------------------------------------------------------ início
